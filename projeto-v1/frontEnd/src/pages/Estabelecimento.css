@@ -1,0 +1,448 @@
+.estab-page {
+  width: min(860px, 100%);
+  margin: 0 auto;
+  padding: 28px 20px 48px;
+  color: #1f2937;
+  text-align: left;
+}
+
+.estab-topo {
+  margin-bottom: 18px;
+}
+
+.estab-topo h1 {
+  margin: 0 0 6px;
+  font-size: 28px;
+  font-weight: 600;
+  letter-spacing: -0.4px;
+  color: #111827;
+}
+
+.estab-topo p {
+  margin: 0;
+  color: #6b7280;
+  font-size: 14px;
+  line-height: 1.45;
+  max-width: 62ch;
+}
+
+.estab-abas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin: 0 0 18px;
+  padding: 4px;
+  border: 1px solid #e5e7eb;
+  border-radius: 10px;
+  background: #f9fafb;
+  width: fit-content;
+}
+
+.estab-aba {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  color: #4b5563;
+  border-radius: 8px;
+  padding: 8px 14px;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.estab-aba.ativa {
+  background: #111827;
+  color: #fff;
+}
+
+.estab-form {
+  display: grid;
+  gap: 16px;
+}
+
+.estab-secao {
+  display: grid;
+  gap: 12px;
+  padding: 16px;
+  border: 1px solid #e5e7eb;
+  border-radius: 12px;
+  background: #fafafa;
+}
+
+.estab-secao h2 {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 650;
+  color: #111827;
+}
+
+.estab-secao h3 {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 650;
+  color: #111827;
+}
+
+.estab-hint {
+  margin: 0;
+  font-size: 13px;
+  color: #6b7280;
+  line-height: 1.4;
+}
+
+.tag {
+  display: inline-block;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  border-radius: 999px;
+  padding: 2px 7px;
+  margin-right: 6px;
+}
+
+.tag.obr {
+  background: #111827;
+  color: #fff;
+}
+
+.req {
+  color: #b91c1c;
+  font-style: normal;
+  font-weight: 700;
+}
+
+.nfce {
+  font-style: normal;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  color: #92400e;
+  background: #fffbeb;
+  border: 1px solid #fcd34d;
+  border-radius: 999px;
+  padding: 1px 6px;
+  margin-left: 6px;
+}
+
+.estab-grid-2 {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.estab-grid-3 {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  gap: 10px;
+}
+
+.estab-page .fld {
+  display: grid;
+  gap: 6px;
+}
+
+.estab-page .fld > span {
+  font-size: 12px;
+  font-weight: 600;
+  color: #4b5563;
+}
+
+.estab-page .fld input,
+.estab-page .fld select,
+.estab-page .fld textarea {
+  width: 100%;
+  box-sizing: border-box;
+  border: 1px solid #d1d5db;
+  border-radius: 8px;
+  padding: 10px 12px;
+  font: inherit;
+  font-size: 14px;
+  color: #111827;
+  background: #fff;
+}
+
+.estab-page .fld textarea {
+  resize: vertical;
+  min-height: 68px;
+  line-height: 1.4;
+}
+
+.estab-page .fld input:focus,
+.estab-page .fld select:focus,
+.estab-page .fld textarea:focus {
+  outline: 2px solid #111827;
+  outline-offset: 1px;
+}
+
+.estab-page .fld input[readonly] {
+  background: #f3f4f6;
+  color: #4b5563;
+}
+
+.fld-row {
+  display: flex;
+  gap: 8px;
+  align-items: stretch;
+}
+
+.fld-row input {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.fld-col {
+  display: grid;
+  gap: 8px;
+}
+
+.estab-logo {
+  display: grid;
+  grid-template-columns: 88px minmax(0, 1fr);
+  gap: 12px;
+  align-items: center;
+}
+
+.estab-logo-preview {
+  width: 88px;
+  height: 88px;
+  border: 1px dashed #c4c9d2;
+  border-radius: 12px;
+  background: #fff;
+  padding: 0;
+  overflow: hidden;
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+  color: #9ca3af;
+  font-size: 28px;
+}
+
+.estab-logo-preview img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.estab-logo strong {
+  display: block;
+  font-size: 13px;
+  color: #111827;
+}
+
+.estab-logo p {
+  margin: 4px 0 8px;
+  font-size: 12px;
+  color: #6b7280;
+}
+
+.escondido {
+  display: none;
+}
+
+.estab-nfce-topo {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.estab-switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  font-weight: 650;
+  color: #111827;
+  white-space: nowrap;
+}
+
+.estab-switch.bloqueado {
+  opacity: 0.55;
+}
+
+.estab-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  color: #374151;
+  cursor: pointer;
+}
+
+.estab-pendencias {
+  border: 1px solid #fcd34d;
+  background: #fffbeb;
+  color: #92400e;
+  border-radius: 10px;
+  padding: 12px;
+  font-size: 13px;
+}
+
+.estab-pendencias ul {
+  margin: 8px 0 0;
+  padding-left: 18px;
+}
+
+.estab-aviso {
+  margin: 0;
+  font-size: 13px;
+  color: #1d4ed8;
+  background: #eff6ff;
+  border: 1px solid #bfdbfe;
+  border-radius: 8px;
+  padding: 8px 10px;
+}
+
+.estab-aviso.erro {
+  color: #b91c1c;
+  background: #fef2f2;
+  border-color: #fecaca;
+}
+
+.estab-aviso.ok {
+  color: #166534;
+  background: #f0fdf4;
+  border-color: #bbf7d0;
+}
+
+.estab-cert {
+  padding: 12px;
+  border: 1px solid #e5e7eb;
+  border-radius: 10px;
+  background: #fff;
+}
+
+.estab-cert strong {
+  font-size: 13px;
+  color: #111827;
+}
+
+.estab-cert > div > p {
+  margin: 4px 0 8px;
+  font-size: 12px;
+  color: #6b7280;
+}
+
+.estab-lista-simples {
+  margin: 0 0 10px;
+  padding-left: 18px;
+  font-size: 13px;
+  color: #374151;
+}
+
+.estab-horarios {
+  display: grid;
+  gap: 10px;
+}
+
+.estab-horarios-cab {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.estab-horarios-lista {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+
+.estab-horarios-lista li {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) 1fr 1fr auto;
+  gap: 8px;
+  align-items: center;
+}
+
+.estab-horarios-lista select,
+.estab-horarios-lista input {
+  width: 100%;
+  box-sizing: border-box;
+  border: 1px solid #d1d5db;
+  border-radius: 8px;
+  padding: 8px 10px;
+  font: inherit;
+  font-size: 13px;
+  background: #fff;
+}
+
+.estab-erro,
+.estab-ok {
+  margin: 0;
+  border-radius: 8px;
+  padding: 8px 10px;
+  font-size: 13px;
+}
+
+.estab-erro {
+  color: #b91c1c;
+  background: #fef2f2;
+  border: 1px solid #fecaca;
+}
+
+.estab-ok {
+  color: #166534;
+  background: #f0fdf4;
+  border: 1px solid #bbf7d0;
+}
+
+.estab-acoes {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.estab-page .btn {
+  appearance: none;
+  border: 1px solid #d1d5db;
+  background: #fff;
+  color: #111827;
+  border-radius: 8px;
+  padding: 10px 12px;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.estab-page .btn:hover {
+  background: #f3f4f6;
+}
+
+.estab-page .btn:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.estab-page .btn-pri {
+  background: #111827;
+  border-color: #111827;
+  color: #fff;
+}
+
+.estab-page .btn-pri:hover {
+  background: #1f2937;
+}
+
+@media (max-width: 780px) {
+  .estab-grid-2,
+  .estab-grid-3,
+  .estab-horarios-lista li {
+    grid-template-columns: 1fr;
+  }
+
+  .estab-nfce-topo {
+    flex-direction: column;
+  }
+
+  .estab-topo h1 {
+    font-size: 24px;
+  }
+}

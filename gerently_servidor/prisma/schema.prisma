@@ -1,0 +1,186 @@
+// Schema Prisma do Gerently (SQLite local).
+// Docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+/// ITEM = produto avulso | COMBO = conjunto (regras de composição vêm depois).
+enum TipoProduto {
+  ITEM
+  COMBO
+}
+
+/// Mesma estrutura de grupo/itens; só muda o tipo na aba do cardápio.
+enum TipoGrupoExtra {
+  ADICIONAL
+  COMPLEMENTO
+}
+
+/// Categoria do cardápio (ex.: Bebidas, Lanches, Combos).
+///
+/// Regras aplicadas no serviço (`src/servicos/categorias.js`), não no banco:
+/// - `status = true`  → ativa
+/// - `status = false` → pausada (nome ainda ocupado) OU excluída
+/// - Exclusão (soft-delete): `status=false` e `nome` vira `{original}.__del.{id}`
+///   para liberar o nome original (constraint @unique) e sumir da listagem.
+///
+/// O front mapeia: `pausado = !status`.
+model categoria {
+  id     Int     @id @default(autoincrement())
+  /// Único no banco. Após exclusão, recebe sufixo `.__del.{id}`.
+  nome   String  @unique
+  /// Ordem de exibição na UI (menor = mais acima).
+  ordem  Int     @default(0)
+  /// true = ativa; false = pausada ou soft-deleted.
+  status Boolean @default(true)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  produtos     produto[]
+  gruposExtras grupoExtraCategoria[]
+}
+
+/// Produto do cardápio. Sempre pertence a uma categoria.
+/// Todo produto tem ao menos 1 tamanho (preço vive no tamanho).
+/// Foto fica só no produto — tamanho NÃO tem imagem.
+model produto {
+  id            Int         @id @default(autoincrement())
+  nome          String
+  descricao     String?
+  /// Foto do produto (URL ou data URL). Tamanhos herdam visualmente na UI.
+  imageUrl      String?
+  status        Boolean     @default(true)
+  tipo          TipoProduto @default(ITEM)
+  /// true = exige preparo (cozinha); false = pronto para venda.
+  exigePreparo  Boolean     @default(true)
+
+  categoriaId Int
+  categoria   categoria @relation(fields: [categoriaId], references: [id])
+
+  tamanhos  tamanho[]
+  exclusoes grupoExtraExclusao[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+/// Tamanho/variante de um produto (ex.: P, M, G ou "Único").
+/// Preço e códigos ficam aqui. Sem foto.
+model tamanho {
+  id                 Int     @id @default(autoincrement())
+  nome               String
+  /// Preço em centavos (ex.: 1590 = R$ 15,90). 0 = grátis.
+  precoCentavos      Int
+  /// Custo médio opcional em centavos.
+  custoMedioCentavos Int?
+  /// Código rápido de PDV (único global vs tamanhoExtra).
+  codigo             String  @unique
+  /// Código de barras opcional.
+  codigoBarras       String?
+  status             Boolean @default(true)
+
+  produtoId Int
+  produto   produto @relation(fields: [produtoId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([produtoId, nome])
+}
+
+/// Grupo de adicionais OU complementos (enum `tipo`).
+/// Aparece nas categorias ligadas; produtos em `exclusoes` não recebem o grupo.
+model grupoExtra {
+  id           Int            @id @default(autoincrement())
+  nome         String
+  tipo         TipoGrupoExtra
+  ordem        Int            @default(0)
+  status       Boolean        @default(true)
+  /// 0 = opcional; 1+ = obrigatório escolher ao menos N itens do grupo.
+  minEscolhas  Int            @default(0)
+  /// Máximo de escolhas no grupo (sempre >= minEscolhas).
+  maxEscolhas  Int            @default(1)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  categorias grupoExtraCategoria[]
+  exclusoes  grupoExtraExclusao[]
+  extras     extra[]
+}
+
+/// N:N grupo ↔ categoria.
+model grupoExtraCategoria {
+  id Int @id @default(autoincrement())
+
+  grupoExtraId Int
+  grupoExtra   grupoExtra @relation(fields: [grupoExtraId], references: [id], onDelete: Cascade)
+
+  categoriaId Int
+  categoria   categoria @relation(fields: [categoriaId], references: [id], onDelete: Cascade)
+
+  @@unique([grupoExtraId, categoriaId])
+}
+
+/// Produtos da(s) categoria(s) do grupo que NÃO usam este grupo.
+model grupoExtraExclusao {
+  id Int @id @default(autoincrement())
+
+  grupoExtraId Int
+  grupoExtra   grupoExtra @relation(fields: [grupoExtraId], references: [id], onDelete: Cascade)
+
+  produtoId Int
+  produto   produto @relation(fields: [produtoId], references: [id], onDelete: Cascade)
+
+  @@unique([grupoExtraId, produtoId])
+}
+
+/// Item do grupo (adicional ou complemento — o tipo vem do grupo).
+/// Foto fica só no extra — tamanhoExtra NÃO tem imagem.
+model extra {
+  id          Int     @id @default(autoincrement())
+  nome        String
+  descricao   String?
+  /// Foto do adicional/complemento (`/uploads/uuid.webp`).
+  imageUrl    String?
+  status      Boolean @default(true)
+  ordem       Int     @default(0)
+  /// Mínimo de unidades deste item na escolha (0 = opcional).
+  minEscolhas Int     @default(0)
+  /// Máximo de unidades deste item (ex.: até 5 bacons).
+  maxEscolhas Int     @default(1)
+
+  grupoExtraId Int
+  grupoExtra   grupoExtra @relation(fields: [grupoExtraId], references: [id], onDelete: Cascade)
+
+  tamanhos tamanhoExtra[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+/// Tamanho/preço do adicional/complemento. Sem foto. precoCentavos pode ser 0.
+model tamanhoExtra {
+  id                 Int     @id @default(autoincrement())
+  nome               String
+  precoCentavos      Int
+  custoMedioCentavos Int?
+  codigo             String  @unique
+  codigoBarras       String?
+  status             Boolean @default(true)
+
+  extraId Int
+  extra   extra @relation(fields: [extraId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([extraId, nome])
+}
