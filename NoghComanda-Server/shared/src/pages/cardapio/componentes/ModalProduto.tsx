@@ -1,6 +1,7 @@
-import { useState, type RefObject } from 'react'
-import { controlarRevendaApi } from '../../../api/estoque'
+import { useEffect, useState, type RefObject } from 'react'
+import { statusEstoqueTamanhoApi } from '../../../api/estoque'
 import FichaTecnicaEditor from '../../estoque/FichaTecnicaEditor'
+import VincularEstoque from '../../estoque/VincularEstoque'
 import CampoFoto from './CampoFoto'
 import ComboComposicaoForm, {
   type OpcaoTamanhoCombo,
@@ -94,8 +95,13 @@ export default function ModalProduto({
   const ehCombo = modal.tipo === 'combo'
   const [abaInterna, setAbaInterna] = useState<'dados' | 'ficha'>('dados')
   const [tamanhoFichaIdx, setTamanhoFichaIdx] = useState(0)
-  const [msgEstoque, setMsgEstoque] = useState('')
-  const [busyEstoque, setBusyEstoque] = useState(false)
+  const [statusEstoque, setStatusEstoque] = useState<{
+    temFicha: boolean
+    estoqueOk: boolean
+    modo: string
+    itemNome?: string
+  } | null>(null)
+  const [tickStatus, setTickStatus] = useState(0)
 
   const tamanhoFicha = tamanhos[tamanhoFichaIdx]
   const tamanhoApiId = Number(tamanhoFicha?.id)
@@ -104,25 +110,22 @@ export default function ModalProduto({
     Number.isFinite(tamanhoApiId) &&
     tamanhoApiId > 0
 
-  async function controlarEstoqueRevenda() {
-    if (!podeFicha || !tamanhoFicha) return
-    setBusyEstoque(true)
-    setMsgEstoque('')
-    try {
-      await controlarRevendaApi({
-        tamanhoId: tamanhoApiId,
-        nome: nome || tamanhoFicha.nome,
-      })
-      setMsgEstoque(
-        'Estoque ligado: item de revenda + ficha 1 un criados. Ajuste na aba Ficha técnica se precisar.',
-      )
-      setAbaInterna('ficha')
-    } catch (e) {
-      setMsgEstoque(e instanceof Error ? e.message : 'Falha ao ligar estoque')
-    } finally {
-      setBusyEstoque(false)
+  useEffect(() => {
+    if (!podeFicha) {
+      setStatusEstoque(null)
+      return
     }
-  }
+    void statusEstoqueTamanhoApi(tamanhoApiId)
+      .then((st) => {
+        setStatusEstoque({
+          temFicha: st.temFicha,
+          estoqueOk: st.estoqueOk,
+          modo: st.modo,
+          itemNome: st.itemEstoque?.nome,
+        })
+      })
+      .catch(() => setStatusEstoque(null))
+  }, [podeFicha, tamanhoApiId, tickStatus])
 
   return (
     <div
@@ -167,7 +170,17 @@ export default function ModalProduto({
         ) : null}
 
         {podeFicha && !ehCombo ? (
-          <div className="modal-subabas" style={{ display: 'flex', gap: 8, marginBottom: 12 }}>
+          <div
+            className="modal-subabas"
+            style={{
+              display: 'flex',
+              gap: 8,
+              marginBottom: 12,
+              padding: '8px',
+              background: '#152024',
+              borderRadius: 8,
+            }}
+          >
             <button
               type="button"
               className={`btn ${abaInterna === 'dados' ? 'btn-pri' : ''}`}
@@ -183,6 +196,13 @@ export default function ModalProduto({
               Ficha técnica
             </button>
           </div>
+        ) : null}
+
+        {modal.modo === 'criar' && !ehCombo ? (
+          <p className="modal-hint">
+            Salve o produto primeiro. Depois, ao editar, aparece a aba{' '}
+            <strong>Ficha técnica</strong> (receita / estoque).
+          </p>
         ) : null}
 
         {abaInterna === 'ficha' && podeFicha && !ehCombo ? (
@@ -201,25 +221,29 @@ export default function ModalProduto({
                 ))}
               </div>
             ) : null}
-            {modo === 'pronto' ? (
-              <button
-                type="button"
-                className="btn"
-                disabled={busyEstoque}
-                onClick={() => void controlarEstoqueRevenda()}
-                style={{ marginBottom: 8 }}
-              >
-                {busyEstoque
-                  ? 'Ligando…'
-                  : 'Controlar estoque (criar item revenda 1:1)'}
-              </button>
-            ) : null}
-            {msgEstoque ? <p className="modal-hint">{msgEstoque}</p> : null}
+            {statusEstoque?.temFicha ? (
+              <p className="modal-hint">
+                {statusEstoque.modo === 'revenda'
+                  ? `Estoque ok — ligado a “${statusEstoque.itemNome || 'item'}” (1 un por venda).`
+                  : 'Ficha de receita ativa — baixa os ingredientes na venda.'}
+              </p>
+            ) : (
+              <VincularEstoque
+                tamanhoId={tamanhoApiId}
+                nomeProduto={
+                  nome +
+                  (tamanhoFicha?.nome ? ` ${tamanhoFicha.nome}` : '')
+                }
+                onConcluido={() => setTickStatus((n) => n + 1)}
+              />
+            )}
             <FichaTecnicaEditor
+              key={`${tamanhoApiId}-${tickStatus}`}
               tamanhoId={tamanhoApiId}
               precoVendaCentavos={
                 parsePreco(tamanhoFicha?.precoTexto || '0') || 0
               }
+              onSalva={() => setTickStatus((n) => n + 1)}
             />
           </>
         ) : null}

@@ -21,8 +21,14 @@ import {
   marcarAlertaLido,
   sugestaoCompras,
   resumoPainel,
-  controlarEstoqueRevenda,
 } from '../servicos/estoque/crud.js'
+import {
+  statusEstoqueTamanho,
+  sugerirItensParaVinculo,
+  vincularRevendaAoTamanho,
+  usosDoItemEstoque,
+  statusEstoquePorProdutos,
+} from '../servicos/estoque/vinculos.js'
 import {
   entrada,
   registrarPerda,
@@ -95,7 +101,55 @@ router.post(
   '/controlar-revenda',
   podeEditar,
   asyncHandler(async (req, res) => {
-    res.status(201).json(await controlarEstoqueRevenda(req.body || {}))
+    // * Pipeline oficial: criar OU vincular + ficha 1:1
+    const body = req.body || {}
+    const result = await vincularRevendaAoTamanho({
+      tamanhoId: body.tamanhoId,
+      itemEstoqueId: body.itemEstoqueId,
+      nome: body.nome,
+      substituir: body.substituir === true,
+    })
+    res.status(result.jaExistia ? 200 : 201).json(result)
+  }),
+)
+
+router.get(
+  '/tamanhos/:tamanhoId/status',
+  podeVer,
+  asyncHandler(async (req, res) => {
+    res.json(await statusEstoqueTamanho(req.params.tamanhoId))
+  }),
+)
+
+router.get(
+  '/sugestoes-vinculo',
+  podeVer,
+  asyncHandler(async (req, res) => {
+    res.json(
+      await sugerirItensParaVinculo(String(req.query.nome || ''), {
+        limite: Number(req.query.limite) || 8,
+      }),
+    )
+  }),
+)
+
+router.get(
+  '/itens/:id/usos',
+  podeVer,
+  asyncHandler(async (req, res) => {
+    const item = await buscarItem(req.params.id)
+    if (!item) return res.status(404).json({ erro: 'Item não encontrado' })
+    const usos = await usosDoItemEstoque(req.params.id)
+    res.json({ item, usos })
+  }),
+)
+
+router.post(
+  '/status-produtos',
+  podeVer,
+  asyncHandler(async (req, res) => {
+    const ids = Array.isArray(req.body?.produtoIds) ? req.body.produtoIds : []
+    res.json(await statusEstoquePorProdutos(ids))
   }),
 )
 

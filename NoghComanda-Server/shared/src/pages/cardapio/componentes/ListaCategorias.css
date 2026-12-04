@@ -192,6 +192,34 @@
   color: var(--cat-accent-ink);
 }
 
+.badge-sem-ficha,
+.badge-estoque-ok,
+.badge-com-ficha {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.1rem 0.45rem;
+  border-radius: 999px;
+  font-size: 0.68rem;
+  font-weight: 650;
+  letter-spacing: 0.02em;
+  text-transform: lowercase;
+}
+
+.badge-sem-ficha {
+  background: #3a2418;
+  color: #ffb74d;
+}
+
+.badge-estoque-ok {
+  background: #1a332c;
+  color: #81c784;
+}
+
+.badge-com-ficha {
+  background: #1a2833;
+  color: #90caf9;
+}
+
 .badge-combo,
 .badge-pausado {
   flex: 0 0 auto;

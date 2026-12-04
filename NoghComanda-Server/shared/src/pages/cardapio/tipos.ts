@@ -39,6 +39,12 @@ export type FiscalProdutoForm = {
   pisCofinsCst: string
 }
 
+export type EstoqueSelo = {
+  selo: string
+  label: string
+  temFicha: boolean
+}
+
 export type Item = {
   id: string
   nome: string
@@ -61,6 +67,8 @@ export type Item = {
   /** Só COMBO: itens que compõem. */
   composicao?: ComboComposicaoItem[]
   somaSugestaoCentavos?: number
+  /** Ligação com estoque (selo na lista). */
+  estoque?: EstoqueSelo
 }
 
 export type Categoria = {

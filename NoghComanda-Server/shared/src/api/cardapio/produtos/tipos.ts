@@ -41,6 +41,15 @@ export type FiscalProdutoApi = {
   pisCofinsCst: string | null
 }
 
+/** Selo Catálogo ↔ Estoque (vindo da API). */
+export type EstoqueSeloApi = {
+  selo: 'sem_ficha' | 'estoque_ok' | 'com_ficha' | 'parcial' | 'sem_tamanho' | string
+  label: string
+  temFicha: boolean
+  comFicha?: number
+  totalTamanhos?: number
+}
+
 /** Produto com tamanhos aninhados (+ composição se COMBO). */
 export type ProdutoApi = {
   id: number
@@ -51,6 +60,8 @@ export type ProdutoApi = {
   tipo: TipoProdutoApi
   /** true = exige preparo; false = pronto p/ venda */
   exigePreparo: boolean
+  /** Pipeline estoque — se ausente, tratar como sem_ficha. */
+  estoque?: EstoqueSeloApi
   categoriaId: number
   ncm: string | null
   cest: string | null

@@ -226,6 +226,40 @@
   font-size: 0.88rem;
 }
 
+.estoque-link {
+  border: 0;
+  background: none;
+  color: #6ec6b4;
+  font: inherit;
+  font-weight: 700;
+  text-decoration: underline;
+  cursor: pointer;
+  padding: 0;
+}
+
+.estoque-row {
+  cursor: pointer;
+}
+
+.estoque-row:hover td {
+  background: #152024;
+}
+
+.estoque-detalhe {
+  margin-top: 1rem;
+  padding: 0.9rem 1rem;
+  background: #152024;
+  border: 1px solid #2a3a40;
+  border-radius: 10px;
+  display: grid;
+  gap: 0.55rem;
+}
+
+.estoque-detalhe h3 {
+  margin: 0;
+  font-size: 1.05rem;
+}
+
 .estoque-check {
   display: flex !important;
   align-items: center;

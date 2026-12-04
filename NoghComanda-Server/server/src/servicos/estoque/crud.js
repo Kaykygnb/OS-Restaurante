@@ -246,60 +246,11 @@ export async function criarConversao(itemId, body) {
 }
 
 /**
- * UC-03 — criar/vincular revenda a partir do cardápio (tamanho).
- * Cria item REVENDA + ficha 1 linha (1 un) se ainda não houver.
+ * UC-03 — delega ao pipeline de vínculos (criar OU reusar item + ficha 1:1).
  */
-export async function controlarEstoqueRevenda({
-  tamanhoId,
-  itemEstoqueId = null,
-  nome = null,
-}) {
-  const tam = await prisma.tamanho.findUnique({
-    where: { id: Number(tamanhoId) },
-    include: { produto: true },
-  })
-  if (!tam) throw erroHttp(404, 'Tamanho do cardápio não encontrado')
-
-  const fichaExistente = await prisma.fichaTecnica.findFirst({
-    where: { tamanhoId: tam.id, ativa: true },
-    include: { itens: true },
-  })
-  if (fichaExistente) {
-    return { ficha: fichaExistente, criada: false }
-  }
-
-  return prisma.$transaction(async (tx) => {
-    let itemId = itemEstoqueId ? Number(itemEstoqueId) : null
-    if (!itemId) {
-      const nomeItem = String(nome || tam.produto.nome || tam.nome).trim()
-      const item = await tx.itemEstoque.create({
-        data: {
-          nome: nomeItem,
-          tipo: 'REVENDA',
-          unidadeBase: 'UN',
-          ativo: true,
-        },
-      })
-      itemId = item.id
-    }
-
-    const ficha = await tx.fichaTecnica.create({
-      data: {
-        tamanhoId: tam.id,
-        versao: 1,
-        ativa: true,
-        itens: {
-          create: {
-            itemEstoqueId: itemId,
-            quantidade: MILESIMOS_POR_UNIDADE,
-            fatorPerdaPct: 0,
-          },
-        },
-      },
-      include: { itens: { include: { itemEstoque: true } } },
-    })
-    return { ficha, criada: true, itemEstoqueId: itemId }
-  })
+export async function controlarEstoqueRevenda(opts) {
+  const { vincularRevendaAoTamanho } = await import('./vinculos.js')
+  return vincularRevendaAoTamanho(opts)
 }
 
 /**

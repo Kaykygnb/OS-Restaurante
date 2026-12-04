@@ -321,6 +321,31 @@ export default function ListaCategorias({
                                 {item.tipo === 'combo' ? (
                                   <span className="badge-combo">Combo</span>
                                 ) : null}
+                                {item.estoque?.selo === 'sem_ficha' ? (
+                                  <span
+                                    className="badge-sem-ficha"
+                                    title="Sem ficha técnica — venda não baixa estoque"
+                                  >
+                                    sem ficha
+                                  </span>
+                                ) : null}
+                                {item.estoque?.selo === 'estoque_ok' ? (
+                                  <span
+                                    className="badge-estoque-ok"
+                                    title="Revenda ligada ao estoque"
+                                  >
+                                    estoque ok
+                                  </span>
+                                ) : null}
+                                {item.estoque?.selo === 'com_ficha' ||
+                                item.estoque?.selo === 'parcial' ? (
+                                  <span
+                                    className="badge-com-ficha"
+                                    title={item.estoque.label}
+                                  >
+                                    {item.estoque.label}
+                                  </span>
+                                ) : null}
                                 {item.pausado ? (
                                   <span className="badge-pausado">Pausado</span>
                                 ) : null}

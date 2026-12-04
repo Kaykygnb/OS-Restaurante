@@ -153,11 +153,42 @@ export function controlarRevendaApi(body: {
   tamanhoId: number
   itemEstoqueId?: number
   nome?: string
+  substituir?: boolean
 }) {
-  return api('/estoque/controlar-revenda', {
+  return api<{
+    ok: boolean
+    mensagem?: string
+    itemCriado?: boolean
+    jaExistia?: boolean
+    itemEstoqueId?: number
+  }>('/estoque/controlar-revenda', {
     method: 'POST',
     body: JSON.stringify(body),
   })
+}
+
+export function statusEstoqueTamanhoApi(tamanhoId: number) {
+  return api<{
+    temFicha: boolean
+    estoqueOk: boolean
+    modo: string
+    itemEstoque: ItemEstoqueApi | null
+    produtoNome: string
+    mensagem?: string
+  }>(`/estoque/tamanhos/${tamanhoId}/status`)
+}
+
+export function usosItemEstoqueApi(id: number) {
+  return api<{
+    item: ItemEstoqueApi
+    usos: Array<{
+      tipo: string
+      produtoNome?: string
+      categoriaNome?: string
+      tamanhoNome?: string
+      extraNome?: string
+    }>
+  }>(`/estoque/itens/${id}/usos`)
 }
 
 export function importarNfeXml(xml: string) {

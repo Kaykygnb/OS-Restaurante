@@ -302,7 +302,23 @@ export async function listarProdutos({ todas = false, categoriaId } = {}) {
     orderBy: [{ nome: 'asc' }, { id: 'asc' }],
     include: includeProduto(todas),
   });
-  return lista.filter((p) => !nomeFoiRemovido(p.nome)).map(serializarProduto);
+  const serializados = lista
+    .filter((p) => !nomeFoiRemovido(p.nome))
+    .map(serializarProduto);
+
+  // * Selo Catálogo ↔ Estoque (sem_ficha | estoque_ok | com_ficha | parcial)
+  try {
+    const { statusEstoquePorProdutos } = await import('./estoque/vinculos.js');
+    const mapa = await statusEstoquePorProdutos(
+      serializados.map((p) => p.id),
+    );
+    return serializados.map((p) => ({
+      ...p,
+      estoque: mapa[p.id] || { selo: 'sem_ficha', label: 'sem ficha', temFicha: false },
+    }));
+  } catch {
+    return serializados;
+  }
 }
 
 export async function buscarProdutoPorId(id, { todasTamanhos = true } = {}) {

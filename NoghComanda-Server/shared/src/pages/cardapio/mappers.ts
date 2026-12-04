@@ -67,6 +67,13 @@ export function produtoDaApi(api: ProdutoApi): Item {
     tamanhos: (api.tamanhos ?? []).map(tamanhoDaApi),
     composicao,
     somaSugestaoCentavos: api.somaSugestaoCentavos ?? 0,
+    estoque: api.estoque
+      ? {
+          selo: api.estoque.selo,
+          label: api.estoque.label,
+          temFicha: Boolean(api.estoque.temFicha),
+        }
+      : { selo: 'sem_ficha', label: 'sem ficha', temFicha: false },
   }
 }
 

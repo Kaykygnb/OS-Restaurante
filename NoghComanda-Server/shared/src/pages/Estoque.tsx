@@ -8,6 +8,7 @@ import {
   listarItensEstoque,
   painelEstoque,
   registrarPerdaApi,
+  usosItemEstoqueApi,
   type EstoqueAlertaApi,
   type ItemEstoqueApi,
   type PainelEstoqueApi,
@@ -81,6 +82,10 @@ export default function Estoque() {
 
   const [xml, setXml] = useState('')
   const [nfeResultado, setNfeResultado] = useState<unknown>(null)
+  const [itemDetalheId, setItemDetalheId] = useState<number | null>(null)
+  const [usos, setUsos] = useState<
+    Array<{ tipo: string; produtoNome?: string; categoriaNome?: string }>
+  >([])
 
   const carregar = useCallback(async () => {
     setErro('')
@@ -314,6 +319,24 @@ export default function Estoque() {
               + Novo item
             </button>
           </div>
+
+          <p className="estoque-dica" style={{ marginTop: '1rem' }}>
+            <strong>Ficha técnica</strong> não fica aqui — abra{' '}
+            <button
+              type="button"
+              className="estoque-link"
+              onClick={() =>
+                window.dispatchEvent(
+                  new CustomEvent('nogh-navegar', {
+                    detail: { pagina: 'cardapio' },
+                  }),
+                )
+              }
+            >
+              Catálogo
+            </button>
+            , edite um produto e toque na aba <strong>Ficha técnica</strong>.
+          </p>
         </section>
       ) : null}
 
@@ -338,7 +361,16 @@ export default function Estoque() {
               {itens.map((i) => {
                 const sit = situacaoSaldo(i.saldoAtual, i.estoqueMinimo)
                 return (
-                  <tr key={i.id} className={`sit-${sit}`}>
+                  <tr
+                    key={i.id}
+                    className={`sit-${sit} estoque-row`}
+                    onClick={() => {
+                      setItemDetalheId(i.id)
+                      void usosItemEstoqueApi(i.id)
+                        .then((r) => setUsos(r.usos))
+                        .catch(() => setUsos([]))
+                    }}
+                  >
                     <td>
                       <strong>{i.nome}</strong>
                       <small>
@@ -360,6 +392,40 @@ export default function Estoque() {
               })}
             </tbody>
           </table>
+
+          {itemDetalheId ? (
+            <div className="estoque-detalhe">
+              <h3>
+                {itens.find((x) => x.id === itemDetalheId)?.nome || 'Item'}
+              </h3>
+              <p className="estoque-dica">Usado no cardápio:</p>
+              {usos.length === 0 ? (
+                <p className="estoque-dica">
+                  Ainda não ligado a nenhum produto. No Catálogo → editar produto
+                  → Ficha técnica → vincular.
+                </p>
+              ) : (
+                <ul className="estoque-lista">
+                  {usos.map((u, idx) => (
+                    <li key={idx}>
+                      {u.tipo === 'produto'
+                        ? `${u.categoriaNome || 'Catálogo'} · ${u.produtoNome}`
+                        : u.tipo === 'adicional'
+                          ? `Adicional · ${u.produtoNome || u.categoriaNome || ''}`
+                          : u.tipo}
+                    </li>
+                  ))}
+                </ul>
+              )}
+              <button
+                type="button"
+                className="estoque-btn"
+                onClick={() => setItemDetalheId(null)}
+              >
+                Fechar
+              </button>
+            </div>
+          ) : null}
         </section>
       ) : null}
 
