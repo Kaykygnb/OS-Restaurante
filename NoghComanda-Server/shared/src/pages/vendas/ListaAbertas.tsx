@@ -14,6 +14,8 @@ type Props = {
   carregando: boolean
   /** Admin consulta: CTA “Ver” em vez de “Continuar” */
   somenteLeitura?: boolean
+  /** Admin: canal começa fechado. Aberto se já houver um canal escolhido. */
+  recolherCanal?: boolean
   onFiltro: (t: TipoVendaApi | 'TODAS') => void
   onAbrir: (id: number) => void
 }
@@ -35,26 +37,46 @@ export default function ListaAbertas({
   tiposDisponiveis,
   carregando,
   somenteLeitura = false,
+  recolherCanal = false,
   onFiltro,
   onAbrir,
 }: Props) {
   const chips: Array<TipoVendaApi | 'TODAS'> = ['TODAS', ...tiposDisponiveis]
+  const canalAtivo = filtroTipo !== 'TODAS'
+
+  const filtros = (
+    <div className="vendas-filtros" role="tablist" aria-label="Filtrar por canal">
+      {chips.map((t) => (
+        <button
+          key={t}
+          type="button"
+          className={`vendas-chip${filtroTipo === t ? ' ativa' : ''}`}
+          aria-pressed={filtroTipo === t}
+          onClick={() => onFiltro(t)}
+        >
+          {t === 'TODAS' ? 'Todas' : LABEL_TIPO[t]}
+        </button>
+      ))}
+    </div>
+  )
 
   return (
     <div className="vendas-lista-wrap">
-      <div className="vendas-filtros" role="tablist" aria-label="Filtrar por canal">
-        {chips.map((t) => (
-          <button
-            key={t}
-            type="button"
-            className={`vendas-chip${filtroTipo === t ? ' ativa' : ''}`}
-            aria-pressed={filtroTipo === t}
-            onClick={() => onFiltro(t)}
-          >
-            {t === 'TODAS' ? 'Todas' : LABEL_TIPO[t]}
-          </button>
-        ))}
-      </div>
+      {recolherCanal ? (
+        <details className="vendas-avancado">
+          <summary>
+            {canalAtivo
+              ? `Canal: ${LABEL_TIPO[filtroTipo]}`
+              : 'Ver só um canal'}
+          </summary>
+          <p className="vendas-avancado-hint">
+            Mesa, balcão, entrega ou retirada. Todas mostra a casa inteira.
+          </p>
+          {filtros}
+        </details>
+      ) : (
+        filtros
+      )}
 
       {carregando ? (
         <p className="vendas-vazio">Carregando vendas…</p>

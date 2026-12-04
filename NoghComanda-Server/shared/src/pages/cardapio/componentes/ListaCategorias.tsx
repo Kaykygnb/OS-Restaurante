@@ -346,6 +346,14 @@ export default function ListaCategorias({
                                     {item.estoque.label}
                                   </span>
                                 ) : null}
+                                {item.estoque?.saldoLabel ? (
+                                  <span
+                                    className="badge-saldo-estoque"
+                                    title="Saldo real no estoque (item ligado)"
+                                  >
+                                    {item.estoque.saldoLabel}
+                                  </span>
+                                ) : null}
                                 {item.pausado ? (
                                   <span className="badge-pausado">Pausado</span>
                                 ) : null}

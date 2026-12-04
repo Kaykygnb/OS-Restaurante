@@ -161,6 +161,27 @@
   cursor: wait;
 }
 
+.op-avancado {
+  margin-top: 8px;
+  border: 1px dashed #d1d5db;
+  border-radius: 12px;
+  background: #fafafa;
+  padding: 10px 12px 12px;
+}
+
+.op-avancado summary {
+  cursor: pointer;
+  font-weight: 650;
+  color: #181c24;
+  min-height: 36px;
+  display: flex;
+  align-items: center;
+}
+
+.op-avancado .op-hint {
+  margin-top: 8px;
+}
+
 .op-fluxo-passos {
   margin: 0;
   padding: 0;

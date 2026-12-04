@@ -9,6 +9,7 @@ import ComboComposicaoForm, {
 import FiscalProdutoForm, {
   type PadroesFiscaisLoja,
 } from './FiscalProdutoForm'
+import { FISCAL_VISIVEL } from '../../../recursos'
 import TamanhosForm from './TamanhosForm'
 import type {
   ComboComposicaoItem,
@@ -93,13 +94,22 @@ export default function ModalProduto({
   onFiscalToggle,
 }: Props) {
   const ehCombo = modal.tipo === 'combo'
-  const [abaInterna, setAbaInterna] = useState<'dados' | 'ficha'>('dados')
+  const [abaInterna, setAbaInterna] = useState<'dados' | 'ficha'>(
+    modal.abaInicial === 'ficha' ? 'ficha' : 'dados',
+  )
   const [tamanhoFichaIdx, setTamanhoFichaIdx] = useState(0)
+
+  useEffect(() => {
+    if (modal.abaInicial === 'ficha' || modal.abaInicial === 'dados') {
+      setAbaInterna(modal.abaInicial)
+    }
+  }, [modal.itemId, modal.abaInicial])
   const [statusEstoque, setStatusEstoque] = useState<{
     temFicha: boolean
     estoqueOk: boolean
     modo: string
     itemNome?: string
+    saldoLabel?: string
   } | null>(null)
   const [tickStatus, setTickStatus] = useState(0)
 
@@ -122,6 +132,9 @@ export default function ModalProduto({
           estoqueOk: st.estoqueOk,
           modo: st.modo,
           itemNome: st.itemEstoque?.nome,
+          saldoLabel:
+            (st.itemEstoque as { saldoLabel?: string } | null)?.saldoLabel ||
+            undefined,
         })
       })
       .catch(() => setStatusEstoque(null))
@@ -200,8 +213,8 @@ export default function ModalProduto({
 
         {modal.modo === 'criar' && !ehCombo ? (
           <p className="modal-hint">
-            Salve o produto primeiro. Depois, ao editar, aparece a aba{' '}
-            <strong>Ficha técnica</strong> (receita / estoque).
+            Ao criar, o modal fica aberto na <strong>Ficha técnica</strong> —
+            ligue o estoque por tamanho (P/M/G cada um com a sua ficha).
           </p>
         ) : null}
 
@@ -221,11 +234,10 @@ export default function ModalProduto({
                 ))}
               </div>
             ) : null}
-            {statusEstoque?.temFicha ? (
+            {statusEstoque?.temFicha && statusEstoque.modo !== 'revenda' ? (
               <p className="modal-hint">
-                {statusEstoque.modo === 'revenda'
-                  ? `Estoque ok — ligado a “${statusEstoque.itemNome || 'item'}” (1 un por venda).`
-                  : 'Ficha de receita ativa — baixa os ingredientes na venda.'}
+                Ficha de receita ativa — baixa os ingredientes na venda.
+                Ajuste abaixo ou use a lista com busca nos ingredientes.
               </p>
             ) : (
               <VincularEstoque
@@ -234,6 +246,11 @@ export default function ModalProduto({
                   nome +
                   (tamanhoFicha?.nome ? ` ${tamanhoFicha.nome}` : '')
                 }
+                jaLigado={Boolean(
+                  statusEstoque?.temFicha && statusEstoque.modo === 'revenda',
+                )}
+                itemLigadoNome={statusEstoque?.itemNome}
+                itemLigadoSaldo={statusEstoque?.saldoLabel}
                 onConcluido={() => setTickStatus((n) => n + 1)}
               />
             )}
@@ -322,15 +339,17 @@ export default function ModalProduto({
           onRemover={onRemoverTamanho}
         />
 
-        <FiscalProdutoForm
-          valor={fiscal}
-          nomeProduto={nome}
-          padroes={padroesFiscais}
-          disabled={salvando}
-          aberto={fiscalAberto}
-          onToggle={onFiscalToggle}
-          onChange={onFiscalChange}
-        />
+        {FISCAL_VISIVEL ? (
+          <FiscalProdutoForm
+            valor={fiscal}
+            nomeProduto={nome}
+            padroes={padroesFiscais}
+            disabled={salvando}
+            aberto={fiscalAberto}
+            onToggle={onFiscalToggle}
+            onChange={onFiscalChange}
+          />
+        ) : null}
 
         {confirmarGratis ? (
           <div className="modal-aviso-gratis" role="status">

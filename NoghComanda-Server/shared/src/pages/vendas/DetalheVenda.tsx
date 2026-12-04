@@ -26,6 +26,12 @@ type Props = {
   podePagar?: boolean
   podeCancelarItem?: boolean
   podeCancelarVenda?: boolean
+  /** PDV: balcão é a conta da vez; o seletor pula para uma comanda já aberta. */
+  emPdv?: boolean
+  abertas?: VendaApi[]
+  podeNovoBalcao?: boolean
+  onTrocarVenda?: (id: number) => void
+  onNovoBalcao?: () => void
   onVoltar: () => void
   onEnviarPedido: (itens: ItemPedidoBody[]) => Promise<boolean>
   onCancelarItem: (pedidoId: number, itemId: number) => void
@@ -42,6 +48,13 @@ function subtotalLinha(preco: number, qtd: number) {
   return preco * qtd
 }
 
+function vendaTemItens(v: VendaApi) {
+  return (v.pedidos ?? []).some(
+    (p) =>
+      p.status !== 'CANCELADO' && (p.itens ?? []).some((i) => !i.cancelado),
+  )
+}
+
 export default function DetalheVenda({
   venda,
   categorias,
@@ -53,6 +66,10 @@ export default function DetalheVenda({
   podePagar = true,
   podeCancelarItem = true,
   podeCancelarVenda = true,
+  emPdv = false,
+  abertas = [],
+  onTrocarVenda,
+  onNovoBalcao,
   onVoltar,
   onEnviarPedido,
   onCancelarItem,
@@ -63,6 +80,7 @@ export default function DetalheVenda({
   const [rascunho, setRascunho] = useState<LinhaRascunho[]>([])
   const [pagarAberto, setPagarAberto] = useState(false)
   const [mostrarContaMobile, setMostrarContaMobile] = useState(false)
+  const [avisoTroca, setAvisoTroca] = useState('')
 
   const rascunhoTotal = useMemo(
     () =>
@@ -81,6 +99,46 @@ export default function DetalheVenda({
   const aberta = venda.status === 'ABERTA' && !somenteLeitura
   const totalVisivel = venda.totais.total + rascunhoTotal
   const statusClass = venda.status.toLowerCase()
+  const notasDaConta = useMemo(() => {
+    const notas: { rotulo: string; texto: string }[] = []
+    if (venda.clienteTelefone) {
+      notas.push({ rotulo: 'Telefone', texto: venda.clienteTelefone })
+    }
+    if (venda.clienteEndereco) {
+      notas.push({ rotulo: 'Endereço', texto: venda.clienteEndereco })
+    }
+    if (venda.observacao) {
+      notas.push({ rotulo: 'Obs. da conta', texto: venda.observacao })
+    }
+    if (venda.canceladoMotivo) {
+      notas.push({
+        rotulo: 'Motivo do cancelamento',
+        texto: venda.canceladoMotivo,
+      })
+    }
+    if (venda.ehAgendado && venda.agendadoPara) {
+      let quando = venda.agendadoPara
+      try {
+        quando = new Date(venda.agendadoPara).toLocaleString('pt-BR', {
+          day: '2-digit',
+          month: '2-digit',
+          hour: '2-digit',
+          minute: '2-digit',
+        })
+      } catch {
+        /* mantém o texto original */
+      }
+      notas.push({ rotulo: 'Agendado para', texto: quando })
+    }
+    return notas
+  }, [venda])
+
+  useEffect(() => {
+    setRascunho([])
+    setAvisoTroca('')
+    setPagarAberto(false)
+    setMostrarContaMobile(false)
+  }, [venda.id])
 
   useEffect(() => {
     if (!mostrarContaMobile && !pagarAberto) return
@@ -99,6 +157,17 @@ export default function DetalheVenda({
   }, [mostrarContaMobile, pagarAberto])
 
   function adicionarAoRascunho(linha: LinhaRascunho) {
+    if (emPdv && venda.tipo === 'BALCAO' && venda.status === 'ABERTA') {
+      void onEnviarPedido([
+        {
+          tamanhoId: linha.tamanhoId,
+          quantidade: linha.quantidade,
+          observacao: linha.observacao,
+          extras: linha.extras,
+        },
+      ])
+      return
+    }
     const simples =
       !linha.observacao && (!linha.extras || linha.extras.length === 0)
     setRascunho((atual) => {
@@ -152,7 +221,11 @@ export default function DetalheVenda({
     }
   }
 
-  function renderItensConta(opts: { permitirEditar: boolean }) {
+  function renderItensConta(opts: {
+    permitirEditar: boolean
+    mostrarStatusPedido?: boolean
+  }) {
+    const mostrarStatus = opts.mostrarStatusPedido !== false
     return (
       <>
         {venda.pedidos.length === 0 &&
@@ -168,9 +241,11 @@ export default function DetalheVenda({
           <div key={ped.id} className="vendas-pedido-bloco">
             <h4>
               {ped.codigo}
-              <span className="vendas-pedido-status">
-                {LABEL_STATUS_PEDIDO[ped.status]}
-              </span>
+              {mostrarStatus ? (
+                <span className="vendas-pedido-status">
+                  {LABEL_STATUS_PEDIDO[ped.status]}
+                </span>
+              ) : null}
             </h4>
             {ped.itens.map((item) => {
               const extrasSum = (item.extras ?? []).reduce(
@@ -372,7 +447,7 @@ export default function DetalheVenda({
         <div className="vendas-painel-titulo vendas-conta-titulo">
           <div>
             <h3>Conta</h3>
-            {rascunhoItens > 0 ? (
+            {rascunhoItens > 0 && !emPdv ? (
               <span className="vendas-conta-hint">
                 {rascunhoItens} no rascunho — envie para a cozinha
               </span>
@@ -395,25 +470,27 @@ export default function DetalheVenda({
 
         {renderTotais(true)}
 
-        {aberta ? (
+        {aberta && !balcaoLivre ? (
           <div className="vendas-conta-acoes">
-            <button
-              type="button"
-              className="vendas-btn primario"
-              disabled={enviando || rascunho.length === 0}
-              onClick={() => void enviar()}
-            >
-              {enviando
-                ? 'Enviando…'
-                : rascunhoItens > 0
-                  ? `Enviar pedido (${rascunhoItens})`
-                  : 'Nada para enviar'}
-            </button>
+            {emPdv && venda.tipo === 'BALCAO' ? null : (
+              <button
+                type="button"
+                className="vendas-btn primario"
+                disabled={enviando || rascunho.length === 0}
+                onClick={() => void enviar()}
+              >
+                {enviando
+                  ? 'Enviando…'
+                  : rascunhoItens > 0
+                    ? `Enviar pedido (${rascunhoItens})`
+                    : 'Nada para enviar'}
+              </button>
+            )}
             <div className="vendas-conta-acoes-row">
               {podePagar ? (
                 <button
                   type="button"
-                  className="vendas-btn"
+                  className={`vendas-btn${emPdv ? ' primario' : ''}`}
                   disabled={enviando || venda.totais.total <= 0}
                   onClick={() => {
                     setMostrarContaMobile(false)
@@ -449,11 +526,155 @@ export default function DetalheVenda({
     )
   }
 
+  function pedirTroca(valor: string) {
+    if (rascunho.length > 0) {
+      setAvisoTroca('Envie o que está no rascunho antes de trocar de conta.')
+      return
+    }
+    setAvisoTroca('')
+    if (valor === 'novo' || valor === 'livre') {
+      onNovoBalcao?.()
+      return
+    }
+    const id = Number(valor)
+    if (!Number.isFinite(id) || id === venda.id) return
+    onTrocarVenda?.(id)
+  }
+
+  const noBalcao =
+    emPdv && venda.tipo === 'BALCAO' && venda.status === 'ABERTA'
+  const balcaoLivre = noBalcao && !vendaTemItens(venda)
+
+  function renderSeletorPdv() {
+    if (!emPdv) return null
+    const aPagar = abertas.filter(
+      (v) =>
+        v.id !== venda.id &&
+        v.status === 'ABERTA' &&
+        (v.totais?.resto ?? v.totais?.total ?? 0) > 0,
+    )
+    if (aPagar.length === 0 && noBalcao) return null
+    return (
+      <div className="vendas-pdv-troca">
+        <label>
+          <span>A pagar</span>
+          <select
+            aria-label="Vendas a pagar"
+            value={noBalcao ? 'livre' : String(venda.id)}
+            disabled={enviando}
+            onChange={(e) => pedirTroca(e.target.value)}
+          >
+            <option value="livre">Caixa livre</option>
+            {!noBalcao ? (
+              <option value={String(venda.id)}>
+                {tituloVenda(venda.tipo, venda.mesa?.numero)} ·{' '}
+                {formatarReais(venda.totais?.resto ?? venda.totais?.total ?? 0)}
+              </option>
+            ) : null}
+            {aPagar.map((v) => (
+              <option key={v.id} value={String(v.id)}>
+                {tituloVenda(v.tipo, v.mesa?.numero)} ·{' '}
+                {formatarReais(v.totais?.resto ?? v.totais?.total ?? 0)}
+              </option>
+            ))}
+          </select>
+        </label>
+        {avisoTroca ? <p className="vendas-pdv-troca-aviso">{avisoTroca}</p> : null}
+      </div>
+    )
+  }
+
   /* —— Ticket somente leitura (admin / venda encerrada) —— */
   if (somenteLeitura || !aberta) {
     return (
       <div className="vendas-ticket">
         <div className="vendas-detalhe-cabeca">
+          {emPdv ? null : (
+            <>
+              <div className="vendas-detalhe-titulo">
+                <div className="vendas-ticket-titulo-row">
+                  <h2>
+                    {tituloVenda(venda.tipo, venda.mesa?.numero)} · {venda.codigo}
+                  </h2>
+                  <span className={`vendas-badge-status ${statusClass}`}>
+                    {LABEL_STATUS_VENDA[venda.status]}
+                  </span>
+                </div>
+                <div className="sub">
+                  {LABEL_TIPO[venda.tipo]}
+                  {venda.clienteNome ? ` · ${venda.clienteNome}` : ''}
+                </div>
+              </div>
+              <div className="vendas-detalhe-voltar">
+                <button type="button" className="vendas-btn" onClick={onVoltar}>
+                  Voltar
+                </button>
+              </div>
+            </>
+          )}
+          {renderSeletorPdv()}
+        </div>
+
+        <div className="vendas-ticket-corpo">
+          <div className="vendas-painel vendas-ticket-painel">
+            <div className="vendas-painel-titulo">Itens e pagamentos</div>
+            <div className="vendas-conta-corpo">
+              {renderItensConta({
+                permitirEditar: false,
+                mostrarStatusPedido: venda.status === 'ABERTA',
+              })}
+            </div>
+            {renderTotais(false)}
+          </div>
+
+          {notasDaConta.length > 0 ? (
+            <details className="vendas-avancado">
+              <summary>Cliente e anotações</summary>
+              <div className="vendas-ticket-meta">
+                {notasDaConta.map((nota) => (
+                  <p key={nota.rotulo}>
+                    <strong>{nota.rotulo}</strong>
+                    <span>{nota.texto}</span>
+                  </p>
+                ))}
+              </div>
+            </details>
+          ) : null}
+
+          {venda.status !== 'ABERTA' && venda.pedidos.length > 0 ? (
+            <details className="vendas-avancado">
+              <summary>Como os pedidos andaram</summary>
+              <p className="vendas-avancado-hint">
+                O caminho na cozinha. A conta acima já é o que foi cobrado.
+              </p>
+              <ul className="vendas-andamento">
+                {venda.pedidos.map((ped) => (
+                  <li key={ped.id}>
+                    <span>{ped.codigo}</span>
+                    <span>{LABEL_STATUS_PEDIDO[ped.status]}</span>
+                  </li>
+                ))}
+              </ul>
+            </details>
+          ) : null}
+        </div>
+      </div>
+    )
+  }
+
+  return (
+    <div className={`vendas-detalhe${emPdv && !noBalcao ? ' vendas-detalhe-conta' : ''}`}>
+      <div className="vendas-detalhe-cabeca">
+        {emPdv ? (
+          noBalcao ? null : (
+            <div className="vendas-detalhe-titulo">
+              <h2>{tituloVenda(venda.tipo, venda.mesa?.numero)}</h2>
+              <div className="sub">
+                A receber {formatarReais(venda.totais?.resto ?? venda.totais?.total ?? 0)}
+              </div>
+            </div>
+          )
+        ) : (
           <div className="vendas-detalhe-titulo">
             <div className="vendas-ticket-titulo-row">
               <h2>
@@ -466,82 +687,33 @@ export default function DetalheVenda({
             <div className="sub">
               {LABEL_TIPO[venda.tipo]}
               {venda.clienteNome ? ` · ${venda.clienteNome}` : ''}
-              {venda.clienteTelefone ? ` · ${venda.clienteTelefone}` : ''}
+              {rascunhoItens > 0
+                ? ` · ${rascunhoItens} no rascunho`
+                : venda.totais.resto > 0
+                  ? ` · Resta ${formatarReais(venda.totais.resto)}`
+                  : ''}
             </div>
           </div>
+        )}
+        {emPdv ? null : (
           <div className="vendas-detalhe-voltar">
             <button type="button" className="vendas-btn" onClick={onVoltar}>
               Voltar
             </button>
           </div>
-        </div>
-
-        <div className="vendas-ticket-corpo">
-          <div className="vendas-painel vendas-ticket-painel">
-            <div className="vendas-painel-titulo">Itens e pagamentos</div>
-            <div className="vendas-conta-corpo">
-              {renderItensConta({ permitirEditar: false })}
-            </div>
-            {renderTotais(false)}
-          </div>
-
-          {(venda.clienteEndereco || venda.observacao) && (
-            <div className="vendas-ticket-meta">
-              {venda.clienteEndereco ? (
-                <p>
-                  <strong>Endereço</strong>
-                  <span>{venda.clienteEndereco}</span>
-                </p>
-              ) : null}
-              {venda.observacao ? (
-                <p>
-                  <strong>Obs. da conta</strong>
-                  <span>{venda.observacao}</span>
-                </p>
-              ) : null}
-            </div>
-          )}
-        </div>
-      </div>
-    )
-  }
-
-  return (
-    <div className="vendas-detalhe">
-      <div className="vendas-detalhe-cabeca">
-        <div className="vendas-detalhe-titulo">
-          <div className="vendas-ticket-titulo-row">
-            <h2>
-              {tituloVenda(venda.tipo, venda.mesa?.numero)} · {venda.codigo}
-            </h2>
-            <span className={`vendas-badge-status ${statusClass}`}>
-              {LABEL_STATUS_VENDA[venda.status]}
-            </span>
-          </div>
-          <div className="sub">
-            {LABEL_TIPO[venda.tipo]}
-            {venda.clienteNome ? ` · ${venda.clienteNome}` : ''}
-            {rascunhoItens > 0
-              ? ` · ${rascunhoItens} no rascunho`
-              : venda.totais.resto > 0
-                ? ` · Resta ${formatarReais(venda.totais.resto)}`
-                : ''}
-          </div>
-        </div>
-        <div className="vendas-detalhe-voltar">
-          <button type="button" className="vendas-btn" onClick={onVoltar}>
-            Voltar
-          </button>
-        </div>
+        )}
+        {renderSeletorPdv()}
       </div>
 
-      <CatalogoVenda
-        categorias={categorias}
-        produtos={produtos}
-        grupos={grupos}
-        rascunho={rascunho}
-        onAdicionar={adicionarAoRascunho}
-      />
+      {emPdv && !noBalcao ? null : (
+        <CatalogoVenda
+          categorias={categorias}
+          produtos={produtos}
+          grupos={grupos}
+          rascunho={rascunho}
+          onAdicionar={adicionarAoRascunho}
+        />
+      )}
 
       <div className="vendas-conta-lado">{renderConta({})}</div>
 

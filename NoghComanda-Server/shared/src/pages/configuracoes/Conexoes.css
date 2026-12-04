@@ -178,6 +178,26 @@
   gap: 6px;
 }
 
+.cx-avancado {
+  margin-top: 8px;
+  border: 1px dashed #d1d5db;
+  border-radius: 12px;
+  background: #fafafa;
+  padding: 12px 14px 4px;
+}
+
+.cx-avancado summary {
+  cursor: pointer;
+  font-weight: 650;
+  color: #181c24;
+  margin-bottom: 8px;
+}
+
+.cx-avancado .cx-bloco,
+.cx-avancado .cx-form {
+  background: #fff;
+}
+
 .cx-form {
   max-width: 420px;
   display: grid;

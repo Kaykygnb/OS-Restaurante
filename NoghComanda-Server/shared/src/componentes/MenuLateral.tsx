@@ -5,6 +5,8 @@ export type ItemMenu = {
   id: string
   label: string
   icon: string
+  /** Agrupa itens no menu (ex.: Hoje, Casa). */
+  grupo?: string
 }
 
 type MenuLateralProps = {
@@ -14,6 +16,8 @@ type MenuLateralProps = {
   onSair?: () => void
   titulo?: string
   subtitulo?: string
+  /** Ícone ao lado do nome. Sem isso, mostra as iniciais. */
+  logoSrc?: string
   siteUrl?: string
   rodape?: ReactNode
 }
@@ -148,16 +152,20 @@ export default function MenuLateral({
   onSair,
   titulo = 'Nogh Comanda',
   subtitulo = 'nogh.tech',
+  logoSrc,
   siteUrl = 'https://nogh.tech/',
   rodape,
 }: MenuLateralProps) {
   const [colapsado, setColapsado] = useState(() => {
     try {
-      return localStorage.getItem(STORAGE_KEY) === '1'
+      const salvo = localStorage.getItem(STORAGE_KEY)
+      if (salvo === '0') return false
+      return true
     } catch {
-      return false
+      return true
     }
   })
+  const [revelado, setRevelado] = useState(false)
 
   const itemAtivoRef = useRef<HTMLButtonElement | null>(null)
 
@@ -188,14 +196,28 @@ export default function MenuLateral({
 
   return (
     <aside
-      className={`menu-lateral${colapsado ? ' colapsado' : ''}`}
+      className={`menu-lateral${colapsado ? ' colapsado' : ''}${
+        colapsado && revelado ? ' revelado' : ''
+      }`}
       aria-label="Menu principal"
+      onMouseEnter={() => {
+        if (colapsado && window.innerWidth > 720) setRevelado(true)
+      }}
+      onMouseLeave={() => setRevelado(false)}
     >
       <div className="menu-lateral-topo">
         <div className="menu-lateral-marca">
-          <span className="menu-lateral-logo" aria-hidden="true">
-            {iniciais}
-          </span>
+          {logoSrc ? (
+            <img
+              className="menu-lateral-logo menu-lateral-logo-img"
+              src={logoSrc}
+              alt=""
+            />
+          ) : (
+            <span className="menu-lateral-logo" aria-hidden="true">
+              {iniciais}
+            </span>
+          )}
           <div className="menu-lateral-marca-texto">
             <span className="menu-lateral-titulo">{titulo}</span>
             <span className="menu-lateral-subtitulo">{subtitulo}</span>
@@ -204,37 +226,45 @@ export default function MenuLateral({
         <button
           type="button"
           className="menu-lateral-toggle"
-          onClick={() => setColapsado((v) => !v)}
+          onClick={() => {
+            setRevelado(false)
+            setColapsado((v) => !v)
+          }}
           aria-expanded={!colapsado}
-          aria-label={colapsado ? 'Expandir menu' : 'Recolher menu'}
-          title={colapsado ? 'Expandir menu' : 'Recolher menu'}
+          aria-label={colapsado ? 'Fixar menu aberto' : 'Recolher menu'}
+          title={colapsado ? 'Fixar menu aberto' : 'Recolher menu'}
         >
           <IconeSidebar colapsado={colapsado} />
         </button>
       </div>
 
-      <span className="menu-lateral-secao" aria-hidden="true">
-        Navegação
-      </span>
-
       <nav className="menu-lateral-nav">
-        {itens.map((item) => {
+        {itens.map((item, index) => {
           const selecionado = item.id === ativo
+          const grupoNovo =
+            item.grupo && item.grupo !== itens[index - 1]?.grupo
           return (
+            <span key={item.id} className="menu-lateral-entrada">
+              {grupoNovo ? (
+                <span className="menu-lateral-secao">{item.grupo}</span>
+              ) : null}
             <button
-              key={item.id}
               ref={selecionado ? itemAtivoRef : undefined}
               type="button"
               className={`menu-lateral-item${selecionado ? ' ativo' : ''}`}
-              onClick={() => onNavegar(item.id)}
+              onClick={() => {
+                setRevelado(false)
+                onNavegar(item.id)
+              }}
               aria-current={selecionado ? 'page' : undefined}
-              data-tooltip={colapsado ? item.label : undefined}
+              data-tooltip={colapsado && !revelado ? item.label : undefined}
             >
               <span className="menu-lateral-icon" aria-hidden="true">
                 <IconeMenu id={item.id} fallback={item.icon} />
               </span>
               <span className="menu-lateral-label">{item.label}</span>
             </button>
+            </span>
           )
         })}
       </nav>

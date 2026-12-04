@@ -72,6 +72,8 @@ export function produtoDaApi(api: ProdutoApi): Item {
           selo: api.estoque.selo,
           label: api.estoque.label,
           temFicha: Boolean(api.estoque.temFicha),
+          saldoLabel: api.estoque.saldoLabel ?? null,
+          vendasLabel: api.estoque.vendasLabel ?? null,
         }
       : { selo: 'sem_ficha', label: 'sem ficha', temFicha: false },
   }

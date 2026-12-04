@@ -20,7 +20,7 @@
 
 .menu-lateral {
   --menu-w: 240px;
-  --menu-w-colapsado: 68px;
+  --menu-w-colapsado: 58px;
   --menu-bg: #141821;
   --menu-border: rgba(255, 255, 255, 0.08);
   --menu-surface-hover: rgba(255, 255, 255, 0.065);
@@ -100,6 +100,12 @@
   place-items: center;
   flex: 0 0 auto;
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22);
+}
+
+.menu-lateral-logo-img {
+  background: transparent;
+  box-shadow: none;
+  object-fit: cover;
 }
 
 .menu-lateral-marca-texto {
@@ -184,6 +190,10 @@
   overscroll-behavior: contain;
   scrollbar-width: thin;
   scrollbar-color: rgba(255, 255, 255, 0.16) transparent;
+}
+
+.menu-lateral-entrada {
+  display: contents;
 }
 
 .menu-lateral-sair-mobile,
@@ -319,6 +329,60 @@
 
 .menu-lateral.colapsado .login-conta-user {
   display: none;
+}
+
+/* Recolhido some quase tudo. Passar o mouse abre por cima, sem empurrar a tela. */
+@media (min-width: 721px) {
+  .menu-lateral.colapsado.revelado {
+    position: fixed;
+    left: 0;
+    top: 0;
+    width: var(--menu-w);
+    height: 100svh;
+    z-index: 40;
+    box-shadow: 16px 0 40px rgba(0, 0, 0, 0.35);
+  }
+
+  .menu-lateral.colapsado.revelado .menu-lateral-topo {
+    flex-direction: row;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 2px 4px 12px;
+  }
+
+  .menu-lateral.colapsado.revelado .menu-lateral-marca-texto,
+  .menu-lateral.colapsado.revelado .menu-lateral-secao,
+  .menu-lateral.colapsado.revelado .login-conta-user {
+    display: grid;
+  }
+
+  .menu-lateral.colapsado.revelado .menu-lateral-secao {
+    display: block;
+  }
+
+  .menu-lateral.colapsado.revelado .menu-lateral-item {
+    justify-content: flex-start;
+    padding: 9px 11px;
+  }
+
+  .menu-lateral.colapsado.revelado .menu-lateral-label {
+    position: static;
+    width: auto;
+    height: auto;
+    margin: 0;
+    overflow: hidden;
+    clip: auto;
+    white-space: nowrap;
+  }
+
+  .menu-lateral.colapsado.revelado .menu-lateral-link {
+    justify-content: flex-start;
+    padding: 8px 11px;
+  }
+
+  .menu-lateral.colapsado.revelado .menu-lateral-sair-colapsado {
+    display: none;
+  }
 }
 
 .menu-lateral.colapsado .menu-lateral-sair-colapsado {

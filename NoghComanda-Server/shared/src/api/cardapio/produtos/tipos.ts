@@ -48,6 +48,8 @@ export type EstoqueSeloApi = {
   temFicha: boolean
   comFicha?: number
   totalTamanhos?: number
+  saldoLabel?: string | null
+  vendasLabel?: string | null
 }
 
 /** Produto com tamanhos aninhados (+ composição se COMBO). */

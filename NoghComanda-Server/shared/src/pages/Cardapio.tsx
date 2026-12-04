@@ -883,7 +883,19 @@ export default function Cardapio({ caps }: CardapioProps) {
         ),
       )
       setCategoriaAberta(modalProduto.categoriaId)
-      fecharModalProduto()
+      // * Continua no modal em edição → aba ficha por tamanho (criar/vincular estoque)
+      setFormTamanhos(
+        novo.tamanhos.length > 0
+          ? novo.tamanhos.map(tamanhoParaForm)
+          : [tamanhoFormVazio()],
+      )
+      setModalProduto({
+        tipo: modalProduto.tipo,
+        categoriaId: modalProduto.categoriaId,
+        modo: 'editar',
+        itemId: novo.id,
+        abaInicial: modalProduto.tipo === 'combo' ? 'dados' : 'ficha',
+      })
     } catch (err) {
       setErroProduto(
         mensagemErroApi(err, 'Não foi possível criar o produto.'),

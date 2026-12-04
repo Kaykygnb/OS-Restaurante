@@ -108,6 +108,7 @@ router.post(
       itemEstoqueId: body.itemEstoqueId,
       nome: body.nome,
       substituir: body.substituir === true,
+      quantidadeUnidades: body.quantidadeUnidades,
     })
     res.status(result.jaExistia ? 200 : 201).json(result)
   }),
@@ -395,6 +396,20 @@ router.post(
         req.auth?.papel === 'usuario' ? req.auth.id : null,
       ),
     )
+  }),
+)
+
+router.get(
+  '/nfe/:id/xml',
+  podeVer,
+  asyncHandler(async (req, res) => {
+    const nota = await prisma.nfeEntrada.findUnique({
+      where: { id: Number(req.params.id) },
+    })
+    if (!nota?.caminhoXml) {
+      return res.status(404).json({ erro: 'XML da nota não encontrado' })
+    }
+    res.download(nota.caminhoXml, `${nota.chave || 'nfe'}.xml`)
   }),
 )
 

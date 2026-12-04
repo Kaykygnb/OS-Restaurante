@@ -3,8 +3,8 @@ import { listarCaixas, listarSessoes } from '../api/caixas'
 import { listarProdutos } from '../api/cardapio/produtos/listar'
 import { ApiError } from '../api/http'
 import { listarUsuarios } from '../api/usuarios'
-import { listarVendas } from '../api/vendas'
-import { formatarReais } from './vendas/labels'
+import { listarVendas, type VendaApi } from '../api/vendas'
+import { formatarReais, LABEL_TIPO } from './vendas/labels'
 import './Home.css'
 
 type HomeProps = {
@@ -42,6 +42,7 @@ export default function Home({ onIr }: HomeProps) {
   const [faturamentoHoje, setFaturamentoHoje] = useState(0)
   const [produtosAtivos, setProdutosAtivos] = useState(0)
   const [usuariosAtivos, setUsuariosAtivos] = useState(0)
+  const [vendas, setVendas] = useState<VendaApi[]>([])
 
   const carregar = useCallback(async () => {
     setCarregando(true)
@@ -92,6 +93,7 @@ export default function Home({ onIr }: HomeProps) {
 
       setProdutosAtivos(produtos.filter((p) => p.status).length)
       setUsuariosAtivos(usuarios.filter((u) => u.status).length)
+      setVendas(vendasTodas)
     } catch (err) {
       setErro(mensagemErro(err, 'Não foi possível carregar o painel.'))
     } finally {
@@ -159,8 +161,51 @@ export default function Home({ onIr }: HomeProps) {
     ],
   )
 
+  const semana = useMemo(() => {
+    const dias: Array<{ chave: string; rotulo: string; total: number; qtd: number }> =
+      []
+    const agora = new Date()
+    for (let i = 6; i >= 0; i -= 1) {
+      const d = new Date(agora)
+      d.setDate(agora.getDate() - i)
+      d.setHours(0, 0, 0, 0)
+      dias.push({
+        chave: `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`,
+        rotulo: d.toLocaleDateString('pt-BR', { weekday: 'short' }).replace('.', ''),
+        total: 0,
+        qtd: 0,
+      })
+    }
+    const mapa = new Map(dias.map((d) => [d.chave, d]))
+    for (const v of vendas) {
+      if (v.status !== 'FECHADA' || !v.fechadoEm) continue
+      const d = new Date(v.fechadoEm)
+      const chave = `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`
+      const dia = mapa.get(chave)
+      if (!dia) continue
+      dia.total += v.totais?.total ?? 0
+      dia.qtd += 1
+    }
+    const pico = Math.max(...dias.map((d) => d.total), 1)
+    return { dias, pico }
+  }, [vendas])
+
+  const canais = useMemo(() => {
+    const acc = new Map<string, number>()
+    for (const v of vendas) {
+      if (v.status !== 'FECHADA' || !ehHoje(v.fechadoEm)) continue
+      const nome = LABEL_TIPO[v.tipo] || v.tipo
+      acc.set(nome, (acc.get(nome) ?? 0) + (v.totais?.total ?? 0))
+    }
+    const lista = [...acc.entries()]
+      .map(([nome, total]) => ({ nome, total }))
+      .sort((a, b) => b.total - a.total)
+    const soma = lista.reduce((s, i) => s + i.total, 0) || 1
+    return { lista, soma }
+  }, [vendas])
+
   const atalhos = [
-    { id: 'pdv', titulo: 'Turnos / PDV', desc: 'Caixas abertos e histórico' },
+    { id: 'pdv', titulo: 'Turnos', desc: 'Quem está no caixa agora' },
     { id: 'vendas', titulo: 'Vendas', desc: 'Consulta e histórico' },
     { id: 'caixas', titulo: 'Caixas', desc: 'Terminais e conferência' },
     { id: 'cardapio', titulo: 'Cardápio', desc: 'Produtos e preços' },
@@ -205,6 +250,62 @@ export default function Home({ onIr }: HomeProps) {
                   <p className="home-card-hint">{m.hint}</p>
                 </article>
               ))}
+            </div>
+
+            <div className="home-graficos">
+              <section className="home-grafico" aria-label="Faturamento dos últimos 7 dias">
+                <header>
+                  <h2>Últimos 7 dias</h2>
+                  <p>Vendas fechadas, em reais.</p>
+                </header>
+                <div className="home-barras">
+                  {semana.dias.map((d) => (
+                    <div key={d.chave} className="home-barra">
+                      <span className="home-barra-valor">
+                        {d.total > 0 ? formatarReais(d.total) : '—'}
+                      </span>
+                      <span className="home-barra-trilho">
+                        <span
+                          className="home-barra-fill"
+                          style={{
+                          height:
+                            d.total > 0
+                              ? `${(d.total / semana.pico) * 100}%`
+                              : '0%',
+                        }}
+                        />
+                      </span>
+                      <span className="home-barra-dia">{d.rotulo}</span>
+                    </div>
+                  ))}
+                </div>
+              </section>
+
+              <section className="home-grafico" aria-label="Canais de hoje">
+                <header>
+                  <h2>Canais de hoje</h2>
+                  <p>De onde veio o faturamento.</p>
+                </header>
+                {canais.lista.length === 0 ? (
+                  <p className="home-grafico-vazio">Nenhuma venda fechada hoje.</p>
+                ) : (
+                  <ul className="home-canais">
+                    {canais.lista.map((c) => (
+                      <li key={c.nome}>
+                        <div>
+                          <strong>{c.nome}</strong>
+                          <span>{formatarReais(c.total)}</span>
+                        </div>
+                        <span className="home-canal-trilho">
+                          <span
+                            style={{ width: `${(c.total / canais.soma) * 100}%` }}
+                          />
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </section>
             </div>
 
             <section className="home-atalhos" aria-label="Atalhos">

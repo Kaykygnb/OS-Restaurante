@@ -20,14 +20,14 @@ import MonitorTurnos from './pages/MonitorTurnos'
 import '@shared/pages/LoginConta.css'
 
 const ITENS: ItemMenu[] = [
-  { id: 'home', label: 'Início', icon: '⌂' },
-  { id: 'pdv', label: 'Turnos / PDV', icon: '▦' },
-  { id: 'vendas', label: 'Vendas', icon: '◈' },
-  { id: 'caixas', label: 'Caixas', icon: '▣' },
-  { id: 'cardapio', label: 'Catálogo', icon: '☰' },
-  { id: 'estoque', label: 'Estoque', icon: '▤' },
-  { id: 'usuarios', label: 'Usuários', icon: '♟' },
-  { id: 'configuracoes', label: 'Configurações', icon: '⚙' },
+  { id: 'home', label: 'Início', icon: '⌂', grupo: 'Hoje' },
+  { id: 'pdv', label: 'Turnos', icon: '▦', grupo: 'Hoje' },
+  { id: 'vendas', label: 'Vendas', icon: '◈', grupo: 'Hoje' },
+  { id: 'caixas', label: 'Caixas', icon: '▣', grupo: 'Hoje' },
+  { id: 'cardapio', label: 'Cardápio', icon: '☰', grupo: 'Casa' },
+  { id: 'estoque', label: 'Estoque', icon: '▤', grupo: 'Casa' },
+  { id: 'usuarios', label: 'Equipe', icon: '♟', grupo: 'Casa' },
+  { id: 'configuracoes', label: 'Ajustes', icon: '⚙', grupo: 'Casa' },
 ]
 
 type NavDetail = {
@@ -92,6 +92,7 @@ function App() {
         onSair={sair}
         titulo="Nogh Comanda"
         subtitulo="Administrativo"
+        logoSrc="/marca-server.png"
         rodape={
           <div className="login-conta-user">
             <strong>{conta.nome || 'Conta'}</strong>

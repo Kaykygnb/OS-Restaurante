@@ -3,7 +3,7 @@
   gap: 0.75rem;
   margin-top: 0.75rem;
   padding-top: 0.75rem;
-  border-top: 1px solid #243238;
+  border-top: 1px solid #e5e7eb;
 }
 
 .ficha-tec-topo {
@@ -20,14 +20,14 @@
 
 .ficha-tec-topo p {
   margin: 0.2rem 0 0;
-  color: #8aa0a8;
+  color: #6b7280;
   font-size: 0.82rem;
 }
 
 .ficha-tec-topo button,
 .ficha-tec-rodape button {
   border: 0;
-  background: #2f7a6c;
+  background: #1b2230;
   color: #fff;
   border-radius: 8px;
   padding: 0.45rem 0.75rem;
@@ -40,18 +40,49 @@
   gap: 0.45rem;
 }
 
+.ficha-tec-legenda {
+  margin: 0.45rem 0 0 !important;
+  color: #6b7280 !important;
+  font-size: 0.78rem !important;
+  line-height: 1.4;
+}
+
+.ficha-tec-legenda strong {
+  color: #374151;
+  font-weight: 650;
+}
+
+.ficha-tec-linha-bloco {
+  display: grid;
+  gap: 0.35rem;
+}
+
 .ficha-tec-linha {
   display: grid;
   grid-template-columns: minmax(0, 1.6fr) 0.7fr 0.55fr 0.7fr auto;
   gap: 0.35rem;
-  align-items: center;
+  align-items: end;
+}
+
+.ficha-tec-campo {
+  display: grid;
+  gap: 0.2rem;
+  min-width: 0;
+}
+
+.ficha-tec-campo-lab {
+  font-size: 0.72rem;
+  font-weight: 650;
+  color: #6b7280;
+  letter-spacing: 0.01em;
 }
 
 .ficha-tec-linha select,
-.ficha-tec-linha input {
-  background: #0f1719;
-  border: 1px solid #2a3a40;
-  color: #e8eef0;
+.ficha-tec-linha input,
+.ficha-tec-item-btn {
+  background: #fff;
+  border: 1px solid #d1d5db;
+  color: #181c24;
   border-radius: 6px;
   padding: 0.4rem 0.5rem;
   font: inherit;
@@ -59,18 +90,94 @@
   box-sizing: border-box;
 }
 
-.ficha-tec-custo {
+.ficha-tec-item-btn {
+  text-align: left;
+  cursor: pointer;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ficha-tec-item-btn:hover {
+  border-color: #1b2230;
+}
+
+.ficha-tec-busca {
+  display: grid;
+  gap: 0.35rem;
+  padding: 0.55rem;
+  background: #fff;
+  border: 1px solid #1b2230;
+  border-radius: 8px;
+}
+
+.ficha-tec-busca > input {
+  background: #fff;
+  border: 1px solid #d1d5db;
+  color: #181c24;
+  border-radius: 6px;
+  padding: 0.5rem 0.65rem;
+  font: inherit;
+}
+
+.ficha-tec-busca ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  max-height: 10rem;
+  overflow: auto;
+  display: grid;
+  gap: 0.25rem;
+}
+
+.ficha-tec-busca li.vazio {
+  color: #6b7280;
   font-size: 0.85rem;
-  color: #c5d4da;
-  text-align: right;
+  padding: 0.35rem;
+}
+
+.ficha-tec-busca li button {
+  width: 100%;
+  text-align: left;
+  border: 0;
+  background: #f9fafb;
+  color: #181c24;
+  border-radius: 6px;
+  padding: 0.45rem 0.55rem;
+  cursor: pointer;
+  font: inherit;
+}
+
+.ficha-tec-busca li button small {
+  color: #6b7280;
+}
+
+.ficha-tec-busca-fechar {
+  justify-self: start;
+  border: 0;
+  background: transparent;
+  color: #6b7280;
+  cursor: pointer;
+  font: inherit;
+  font-size: 0.85rem;
+}
+
+.ficha-tec-custo {
+  display: flex;
+  align-items: center;
+  min-height: 2.1rem;
+  font-size: 0.85rem;
+  color: #374151;
 }
 
 .ficha-tec-remover {
   border: 0;
   background: transparent;
-  color: #ff8a80;
+  color: #b91c1c;
   font-size: 1.2rem;
   cursor: pointer;
+  align-self: end;
+  margin-bottom: 0.15rem;
 }
 
 .ficha-tec-rodape {
@@ -78,14 +185,14 @@
   grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
   gap: 0.55rem;
   align-items: end;
-  background: #152024;
+  background: #f9fafb;
   border-radius: 8px;
   padding: 0.75rem;
 }
 
 .ficha-tec-rodape span {
   display: block;
-  color: #8aa0a8;
+  color: #6b7280;
   font-size: 0.75rem;
 }
 
@@ -94,27 +201,39 @@
 }
 
 .ficha-tec-rodape .baixa strong {
-  color: #ff8a80;
+  color: #b91c1c;
 }
 
 .ficha-tec-erro {
-  color: #ff8a80;
+  color: #b91c1c;
   margin: 0;
 }
 
 .ficha-tec-ok {
-  color: #81c784;
+  color: #166534;
   margin: 0;
 }
 
 .ficha-tec-hint {
   margin: 0;
-  color: #8aa0a8;
+  color: #6b7280;
   font-size: 0.78rem;
+}
+
+@media (min-width: 641px) {
+  /* Em desktop o cabeçalho fica só na 1ª linha visual via labels por campo */
+  .ficha-tec-campo-lab {
+    display: block;
+  }
 }
 
 @media (max-width: 640px) {
   .ficha-tec-linha {
     grid-template-columns: 1fr 1fr;
+    align-items: stretch;
+  }
+
+  .ficha-tec-remover {
+    align-self: center;
   }
 }

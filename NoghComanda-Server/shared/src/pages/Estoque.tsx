@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import {
+  atualizarItemEstoque,
   comprasSugeridas,
+  criarConversaoItem,
   criarItemEstoque,
   entradaManual,
   importarNfeXml,
@@ -11,8 +13,10 @@ import {
   usosItemEstoqueApi,
   type EstoqueAlertaApi,
   type ItemEstoqueApi,
+  type NfeImportResultApi,
   type PainelEstoqueApi,
 } from '../api/estoque'
+import ConferenciaNfe from './estoque/ConferenciaNfe'
 import {
   formatarCentavos,
   formatarMicroEmReais,
@@ -81,11 +85,86 @@ export default function Estoque() {
   const [perdaOutro, setPerdaOutro] = useState('')
 
   const [xml, setXml] = useState('')
-  const [nfeResultado, setNfeResultado] = useState<unknown>(null)
+  const [nfeResultado, setNfeResultado] = useState<NfeImportResultApi | null>(
+    null,
+  )
   const [itemDetalheId, setItemDetalheId] = useState<number | null>(null)
   const [usos, setUsos] = useState<
     Array<{ tipo: string; produtoNome?: string; categoriaNome?: string }>
   >([])
+  const [editNome, setEditNome] = useState('')
+  const [editCategoria, setEditCategoria] = useState('')
+  const [editEan, setEditEan] = useState('')
+  const [editMinimo, setEditMinimo] = useState('')
+  const [editAtivo, setEditAtivo] = useState(true)
+  const [convNome, setConvNome] = useState('')
+  const [convFator, setConvFator] = useState('12')
+  const [salvandoEdit, setSalvandoEdit] = useState(false)
+
+  const itemEditando = useMemo(
+    () => itens.find((x) => x.id === itemDetalheId) || null,
+    [itens, itemDetalheId],
+  )
+
+  function abrirEdicao(i: ItemEstoqueApi) {
+    setItemDetalheId(i.id)
+    setEditNome(i.nome)
+    setEditCategoria(i.categoria || '')
+    setEditEan(i.ean || '')
+    setEditMinimo(String((i.estoqueMinimo || 0) / 1000))
+    setEditAtivo(i.ativo)
+    setConvNome('')
+    setConvFator(i.unidadeBase === 'UN' ? '12' : '1000')
+    void usosItemEstoqueApi(i.id)
+      .then((r) => setUsos(r.usos))
+      .catch(() => setUsos([]))
+  }
+
+  async function salvarEdicao(e: React.FormEvent) {
+    e.preventDefault()
+    if (!itemDetalheId) return
+    setErro('')
+    setOk('')
+    setSalvandoEdit(true)
+    try {
+      await atualizarItemEstoque(itemDetalheId, {
+        nome: editNome,
+        categoria: editCategoria || null,
+        ean: editEan || null,
+        estoqueMinimoMilesimos: paraMilesimos(Number(editMinimo) || 0, 1000),
+        ativo: editAtivo,
+      })
+      setOk('Item atualizado')
+      await carregar()
+    } catch (err) {
+      setErro(err instanceof Error ? err.message : 'Falha ao salvar item')
+    } finally {
+      setSalvandoEdit(false)
+    }
+  }
+
+  async function adicionarConversao(e: React.FormEvent) {
+    e.preventDefault()
+    if (!itemDetalheId) return
+    setErro('')
+    setOk('')
+    try {
+      const unidades = Number(convFator)
+      if (!(unidades > 0) || !convNome.trim()) {
+        setErro('Informe nome (ex.: fardo) e quantas unidades vale')
+        return
+      }
+      await criarConversaoItem(itemDetalheId, {
+        nome: convNome.trim(),
+        fator: Math.round(unidades * 1000),
+      })
+      setConvNome('')
+      setOk('Unidade de compra adicionada')
+      await carregar()
+    } catch (err) {
+      setErro(err instanceof Error ? err.message : 'Falha na conversão')
+    }
+  }
 
   const carregar = useCallback(async () => {
     setErro('')
@@ -224,10 +303,32 @@ export default function Estoque() {
     try {
       const r = await importarNfeXml(xml)
       setNfeResultado(r)
-      setOk('XML importado — confira os vínculos')
+      setOk('XML importado — confira nomes parecidos e confirme')
     } catch (err) {
       setErro(err instanceof Error ? err.message : 'Falha no XML')
     }
+  }
+
+  function lerArquivoXml(file: File | null) {
+    if (!file) return
+    const reader = new FileReader()
+    reader.onload = () => {
+      setXml(String(reader.result || ''))
+    }
+    reader.readAsText(file)
+  }
+
+  const resumoCriticos = useMemo(() => {
+    return itens
+      .filter((i) => i.ativo && i.saldoAtual <= i.estoqueMinimo)
+      .slice(0, 8)
+  }, [itens])
+
+  function rotuloSituacao(sit: ReturnType<typeof situacaoSaldo>) {
+    if (sit === 'negativo') return 'Negativo'
+    if (sit === 'baixo') return 'Abaixo do mínimo'
+    if (sit === 'perto') return 'Quase acabando'
+    return 'Em dia'
   }
 
   function ir(destino: Aba) {
@@ -320,8 +421,60 @@ export default function Estoque() {
             </button>
           </div>
 
+          <div className="estoque-resumo">
+            <h3>Resumo dos produtos</h3>
+            {itens.length === 0 ? (
+              <p className="estoque-dica">Nenhum item cadastrado ainda.</p>
+            ) : (
+              <ul className="estoque-lista">
+                {itens.slice(0, 12).map((i) => {
+                  const sit = situacaoSaldo(i.saldoAtual, i.estoqueMinimo)
+                  return (
+                    <li key={i.id}>
+                      <button
+                        type="button"
+                        className="estoque-resumo-item"
+                        onClick={() => {
+                          abrirEdicao(i)
+                          ir('itens')
+                        }}
+                      >
+                        <span>
+                          <strong>{i.nome}</strong>
+                          <small>
+                            {formatarQuantidadeLegivel(
+                              i.saldoAtual,
+                              i.unidadeBase,
+                              i.conversoes,
+                            )}
+                          </small>
+                        </span>
+                        <em className={`estoque-badge sit-${sit}`}>
+                          {rotuloSituacao(sit)}
+                        </em>
+                      </button>
+                    </li>
+                  )
+                })}
+              </ul>
+            )}
+            {resumoCriticos.length > 0 ? (
+              <p className="estoque-dica">
+                {resumoCriticos.length} item(ns) no mínimo ou abaixo — veja em{' '}
+                <button
+                  type="button"
+                  className="estoque-link"
+                  onClick={() => ir('itens')}
+                >
+                  Itens
+                </button>
+                .
+              </p>
+            ) : null}
+          </div>
+
           <p className="estoque-dica" style={{ marginTop: '1rem' }}>
-            <strong>Ficha técnica</strong> não fica aqui — abra{' '}
+            <strong>Ficha técnica</strong> fica no{' '}
             <button
               type="button"
               className="estoque-link"
@@ -335,102 +488,247 @@ export default function Estoque() {
             >
               Catálogo
             </button>
-            , edite um produto e toque na aba <strong>Ficha técnica</strong>.
+            : ao criar ou editar um produto, aba <strong>Ficha técnica</strong>{' '}
+            (uma ficha por tamanho).
           </p>
         </section>
       ) : null}
 
       {aba === 'itens' ? (
-        <section>
+        <section
+          className={`estoque-itens-layout${itemEditando ? ' com-detalhe' : ''}`}
+        >
+          <div className="estoque-itens-col">
           <input
             className="estoque-busca"
             placeholder="Buscar por nome ou código de barras…"
             value={busca}
             onChange={(e) => setBusca(e.target.value)}
+            aria-label="Buscar item"
           />
-          <table className="estoque-tabela">
-            <thead>
-              <tr>
-                <th>Item</th>
-                <th>Saldo</th>
-                <th>Custo médio</th>
-                <th>Situação</th>
-              </tr>
-            </thead>
-            <tbody>
+          {itens.length === 0 ? (
+            <p className="estoque-vazio">Nenhum item encontrado.</p>
+          ) : (
+            <ul className="estoque-itens">
               {itens.map((i) => {
                 const sit = situacaoSaldo(i.saldoAtual, i.estoqueMinimo)
                 return (
-                  <tr
-                    key={i.id}
-                    className={`sit-${sit} estoque-row`}
-                    onClick={() => {
-                      setItemDetalheId(i.id)
-                      void usosItemEstoqueApi(i.id)
-                        .then((r) => setUsos(r.usos))
-                        .catch(() => setUsos([]))
-                    }}
-                  >
-                    <td>
-                      <strong>{i.nome}</strong>
-                      <small>
-                        {i.tipo}
-                        {i.custoMedioAtual <= 0 ? ' · sem custo' : ''}
-                      </small>
-                    </td>
-                    <td>
-                      {formatarQuantidadeLegivel(
-                        i.saldoAtual,
-                        i.unidadeBase,
-                        i.conversoes,
-                      )}
-                    </td>
-                    <td>{formatarMicroEmReais(i.custoMedioAtual)}</td>
-                    <td>{sit}</td>
-                  </tr>
+                  <li key={i.id}>
+                    <button
+                      type="button"
+                      className={`estoque-item sit-${sit}${itemDetalheId === i.id ? ' ativo' : ''}`}
+                      onClick={() => abrirEdicao(i)}
+                    >
+                      <span className="estoque-item-nome">
+                        <strong>{i.nome}</strong>
+                        <small>
+                          {i.tipo} · {i.unidadeBase.toLowerCase()}
+                          {i.custoMedioAtual <= 0 ? ' · sem custo' : ''}
+                          {!i.ativo ? ' · inativo' : ''}
+                        </small>
+                      </span>
+                      <span className="estoque-item-nums">
+                        <b>
+                          {formatarQuantidadeLegivel(
+                            i.saldoAtual,
+                            i.unidadeBase,
+                            i.conversoes,
+                          )}
+                        </b>
+                        <small>{formatarMicroEmReais(i.custoMedioAtual)}</small>
+                      </span>
+                      <em className={`estoque-badge sit-${sit}`}>
+                        {rotuloSituacao(sit)}
+                      </em>
+                    </button>
+                  </li>
                 )
               })}
-            </tbody>
-          </table>
+            </ul>
+          )}
+          </div>
 
-          {itemDetalheId ? (
+          {itemEditando ? (
             <div className="estoque-detalhe">
-              <h3>
-                {itens.find((x) => x.id === itemDetalheId)?.nome || 'Item'}
-              </h3>
-              <p className="estoque-dica">Usado no cardápio:</p>
-              {usos.length === 0 ? (
+              <header className="estoque-detalhe-cab">
+                <h3>Editar item</h3>
+                <button
+                  type="button"
+                  className="estoque-btn"
+                  onClick={() => setItemDetalheId(null)}
+                >
+                  Fechar
+                </button>
+              </header>
+
+              <form className="estoque-form" onSubmit={salvarEdicao}>
+                <label>
+                  Nome
+                  <input
+                    value={editNome}
+                    onChange={(e) => setEditNome(e.target.value)}
+                    required
+                  />
+                </label>
+                <label>
+                  Categoria
+                  <input
+                    value={editCategoria}
+                    onChange={(e) => setEditCategoria(e.target.value)}
+                    placeholder="Ex.: Bebidas"
+                  />
+                </label>
+                <label>
+                  Código de barras (EAN)
+                  <input
+                    value={editEan}
+                    onChange={(e) => setEditEan(e.target.value)}
+                  />
+                </label>
+                <label>
+                  Estoque mínimo (em{' '}
+                  {itemEditando.unidadeBase === 'UN'
+                    ? 'unidades'
+                    : itemEditando.unidadeBase === 'G'
+                      ? 'gramas'
+                      : 'mililitros'}
+                  )
+                  <input
+                    type="number"
+                    step="0.001"
+                    value={editMinimo}
+                    onChange={(e) => setEditMinimo(e.target.value)}
+                  />
+                </label>
                 <p className="estoque-dica">
-                  Ainda não ligado a nenhum produto. No Catálogo → editar produto
-                  → Ficha técnica → vincular.
+                  <strong>Estoque mínimo</strong> = alerta quando o saldo fica
+                  abaixo disso (na unidade de controle). Ex.: mínimo{' '}
+                  <strong>5</strong> com unidade <strong>un</strong> → avisa se
+                  tiver menos de 5 unidades.
                 </p>
-              ) : (
-                <ul className="estoque-lista">
-                  {usos.map((u, idx) => (
-                    <li key={idx}>
-                      {u.tipo === 'produto'
-                        ? `${u.categoriaNome || 'Catálogo'} · ${u.produtoNome}`
-                        : u.tipo === 'adicional'
-                          ? `Adicional · ${u.produtoNome || u.categoriaNome || ''}`
-                          : u.tipo}
-                    </li>
-                  ))}
-                </ul>
-              )}
-              <button
-                type="button"
-                className="estoque-btn"
-                onClick={() => setItemDetalheId(null)}
-              >
-                Fechar
-              </button>
+                <p className="estoque-dica">
+                  <strong>Unidade de controle</strong>:{' '}
+                  <strong>{itemEditando.unidadeBase}</strong> — é a “moeda” do
+                  saldo deste item (
+                  {itemEditando.unidadeBase === 'UN'
+                    ? 'unidade = 1 peça/lata/garrafa'
+                    : itemEditando.unidadeBase === 'G'
+                      ? 'grama — use kg na tela quando for grande'
+                      : 'mililitro — use L na tela quando for grande'}
+                  ). Não muda depois da 1ª movimentação · Tipo:{' '}
+                  <strong>{itemEditando.tipo}</strong>
+                </p>
+                <p className="estoque-dica">
+                  Saldo atual:{' '}
+                  <strong>
+                    {formatarQuantidadeLegivel(
+                      itemEditando.saldoAtual,
+                      itemEditando.unidadeBase,
+                      itemEditando.conversoes,
+                    )}
+                  </strong>
+                </p>
+                <label className="estoque-check">
+                  <input
+                    type="checkbox"
+                    checked={editAtivo}
+                    onChange={(e) => setEditAtivo(e.target.checked)}
+                  />
+                  Item ativo
+                </label>
+                <button type="submit" disabled={salvandoEdit}>
+                  {salvandoEdit ? 'Salvando…' : 'Salvar alterações'}
+                </button>
+              </form>
+
+              <form className="estoque-form" onSubmit={adicionarConversao}>
+                <h4>Unidade de compra</h4>
+                <p className="estoque-dica">
+                  Ex.: fardo = 12 un → na tela aparece “3 fardos e 4 un”.
+                </p>
+                {(itemEditando.conversoes || []).length > 0 ? (
+                  <ul className="estoque-lista">
+                    {itemEditando.conversoes!.map((c) => (
+                      <li key={c.id}>
+                        {c.nome} = {c.fator / 1000} {itemEditando.unidadeBase.toLowerCase()}
+                      </li>
+                    ))}
+                  </ul>
+                ) : null}
+                <input
+                  placeholder="Nome (fardo, caixa, peça…)"
+                  value={convNome}
+                  onChange={(e) => setConvNome(e.target.value)}
+                  required
+                />
+                <label>
+                  Quantas {itemEditando.unidadeBase.toLowerCase()} vale 1 unidade
+                  <input
+                    type="number"
+                    step="0.001"
+                    value={convFator}
+                    onChange={(e) => setConvFator(e.target.value)}
+                    required
+                  />
+                </label>
+                <button type="submit">Adicionar unidade</button>
+              </form>
+
+              <div>
+                <p className="estoque-dica">Usado no cardápio:</p>
+                {usos.length === 0 ? (
+                  <p className="estoque-dica">
+                    Ainda não ligado. Catálogo → editar produto → Ficha técnica.
+                  </p>
+                ) : (
+                  <ul className="estoque-lista">
+                    {usos.map((u, idx) => (
+                      <li key={idx}>
+                        {u.tipo === 'produto'
+                          ? `${u.categoriaNome || 'Catálogo'} · ${u.produtoNome}`
+                          : u.tipo === 'adicional'
+                            ? `Adicional · ${u.produtoNome || ''}`
+                            : u.tipo}
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+
+              <div className="estoque-acoes-inline">
+                <button
+                  type="button"
+                  className="estoque-acao"
+                  onClick={() => {
+                    setEntItemId(String(itemEditando.id))
+                    ir('entrada')
+                  }}
+                >
+                  Entrada neste item
+                </button>
+                <button
+                  type="button"
+                  className="estoque-acao"
+                  onClick={() => {
+                    setPerdaItemId(String(itemEditando.id))
+                    ir('perda')
+                  }}
+                >
+                  Lançar perda
+                </button>
+              </div>
             </div>
-          ) : null}
+          ) : (
+            <p className="estoque-dica estoque-dica-lista">
+              Toque num item para alterar nome, mínimo, unidades de compra e
+              ver onde ele entra no cardápio.
+            </p>
+          )}
         </section>
       ) : null}
 
       {aba === 'novo' ? (
-        <form className="estoque-form" onSubmit={criarItem}>
+        <form className="estoque-form estoque-folha" onSubmit={criarItem}>
           <h2>Novo item</h2>
           <p className="estoque-dica">Só nome, tipo e unidade são obrigatórios.</p>
           <input
@@ -445,14 +743,21 @@ export default function Estoque() {
             <option value="INSUMO">Insumo</option>
             <option value="PREPARO">Preparo da casa</option>
           </select>
-          <select
-            value={novoUnidade}
-            onChange={(e) => setNovoUnidade(e.target.value)}
-          >
-            <option value="UN">un</option>
-            <option value="G">g</option>
-            <option value="ML">ml</option>
-          </select>
+          <label>
+            Unidade de controle
+            <select
+              value={novoUnidade}
+              onChange={(e) => setNovoUnidade(e.target.value)}
+            >
+              <option value="UN">un — peças / latas / garrafas</option>
+              <option value="G">g — peso (queijo, carne…)</option>
+              <option value="ML">ml — líquidos</option>
+            </select>
+          </label>
+          <p className="estoque-dica">
+            Entradas e o saldo usam essa unidade. Caixa/fardo é conversão
+            depois (em Editar item), não aqui.
+          </p>
 
           <label className="estoque-check">
             <input
@@ -471,7 +776,13 @@ export default function Estoque() {
                 onChange={(e) => setNovoCategoria(e.target.value)}
               />
               <label>
-                Estoque mínimo (na unidade de controle)
+                Estoque mínimo (alerta abaixo disso, em{' '}
+                {novoUnidade === 'UN'
+                  ? 'un'
+                  : novoUnidade === 'G'
+                    ? 'g'
+                    : 'ml'}
+                )
                 <input
                   type="number"
                   step="0.001"
@@ -480,7 +791,13 @@ export default function Estoque() {
                 />
               </label>
               <label>
-                Custo inicial (R$ / unidade)
+                Custo inicial (R$ /{' '}
+                {novoUnidade === 'UN'
+                  ? 'un'
+                  : novoUnidade === 'G'
+                    ? 'g'
+                    : 'ml'}
+                )
                 <input
                   type="number"
                   step="0.01"
@@ -489,7 +806,13 @@ export default function Estoque() {
                 />
               </label>
               <label>
-                Saldo inicial
+                Saldo inicial (em{' '}
+                {novoUnidade === 'UN'
+                  ? 'unidades'
+                  : novoUnidade === 'G'
+                    ? 'gramas'
+                    : 'mililitros'}
+                )
                 <input
                   type="number"
                   step="0.001"
@@ -505,8 +828,15 @@ export default function Estoque() {
       ) : null}
 
       {aba === 'entrada' ? (
-        <form className="estoque-form" onSubmit={enviarEntrada}>
+        <form className="estoque-form estoque-folha" onSubmit={enviarEntrada}>
           <h2>Entrada sem nota</h2>
+          <p className="estoque-dica">
+            A quantidade é na <strong>unidade de controle</strong> do item (un,
+            g ou ml) — <strong>não</strong> em caixa/fardo. Ex.: item em{' '}
+            <strong>un</strong> → digite <strong>24</strong> para 24 unidades;
+            se for fardo de 12, digite 24 (dois fardos) ou cadastre a unidade de
+            compra no item.
+          </p>
           <select
             value={entItemId}
             onChange={(e) => setEntItemId(e.target.value)}
@@ -515,15 +845,52 @@ export default function Estoque() {
             <option value="">Escolha o item…</option>
             {itens.map((i) => (
               <option key={i.id} value={i.id}>
-                {i.nome}
+                {i.nome} ·{' '}
+                {formatarQuantidadeLegivel(
+                  i.saldoAtual,
+                  i.unidadeBase,
+                  i.conversoes,
+                )}
               </option>
             ))}
           </select>
+          {(() => {
+            const entItem = itens.find((i) => i.id === Number(entItemId))
+            if (!entItem) return null
+            const unTxt =
+              entItem.unidadeBase === 'UN'
+                ? 'unidades (peças)'
+                : entItem.unidadeBase === 'G'
+                  ? 'gramas'
+                  : 'mililitros'
+            return (
+              <p className="estoque-dica">
+                Item em <strong>{entItem.unidadeBase}</strong> — digite a
+                quantidade em <strong>{unTxt}</strong>. Saldo agora:{' '}
+                <strong>
+                  {formatarQuantidadeLegivel(
+                    entItem.saldoAtual,
+                    entItem.unidadeBase,
+                    entItem.conversoes,
+                  )}
+                </strong>
+                .
+              </p>
+            )
+          })()}
           <label>
-            Quantidade
+            Quantidade (
+            {itens.find((i) => i.id === Number(entItemId))?.unidadeBase === 'G'
+              ? 'gramas'
+              : itens.find((i) => i.id === Number(entItemId))?.unidadeBase ===
+                  'ML'
+                ? 'mililitros'
+                : 'unidades'}
+            )
             <input
               type="number"
               step="0.001"
+              className="estoque-qtd-grande"
               value={entQtd}
               onChange={(e) => setEntQtd(e.target.value)}
               required
@@ -539,12 +906,16 @@ export default function Estoque() {
               required
             />
           </label>
+          <p className="estoque-dica">
+            O sistema divide o valor total pela quantidade e atualiza o custo
+            médio.
+          </p>
           <button type="submit">Registrar entrada</button>
         </form>
       ) : null}
 
       {aba === 'perda' ? (
-        <form className="estoque-form" onSubmit={enviarPerda}>
+        <form className="estoque-form estoque-folha" onSubmit={enviarPerda}>
           <h2>Lançar perda</h2>
           <select
             value={perdaItemId}
@@ -603,56 +974,94 @@ export default function Estoque() {
       ) : null}
 
       {aba === 'nfe' ? (
-        <form className="estoque-form" onSubmit={enviarNfe}>
-          <h2>Entrada por nota (XML)</h2>
-          <textarea
-            rows={10}
-            value={xml}
-            onChange={(e) => setXml(e.target.value)}
-            placeholder="Cole o XML da nota de compra…"
-            required
+        nfeResultado ? (
+          <ConferenciaNfe
+            resultado={nfeResultado}
+            onCancelar={() => setNfeResultado(null)}
+            onConfirmado={() => {
+              setNfeResultado(null)
+              setXml('')
+              setOk('Nota confirmada — estoque atualizado')
+              void carregar()
+              ir('itens')
+            }}
           />
-          <button type="submit">Importar e conferir</button>
-          {nfeResultado ? (
-            <pre className="estoque-pre">{JSON.stringify(nfeResultado, null, 2)}</pre>
-          ) : null}
-        </form>
+        ) : (
+          <form className="estoque-form estoque-folha" onSubmit={enviarNfe}>
+            <h2>Entrada por nota (XML)</h2>
+            <p className="estoque-dica">
+              Cole o XML ou anexe o arquivo. Depois a conferência sugere itens
+              com nomes parecidos para você vincular ou criar.
+            </p>
+            <label>
+              Arquivo XML
+              <input
+                type="file"
+                accept=".xml,text/xml,application/xml"
+                onChange={(e) =>
+                  lerArquivoXml(e.target.files?.[0] ?? null)
+                }
+              />
+            </label>
+            <textarea
+              rows={8}
+              value={xml}
+              onChange={(e) => setXml(e.target.value)}
+              placeholder="Ou cole o XML da nota de compra aqui…"
+              required
+            />
+            <button type="submit">Importar e conferir</button>
+          </form>
+        )
       ) : null}
 
       {aba === 'compras' ? (
-        <ul className="estoque-lista">
-          {compras.length === 0 ? (
-            <li>Nada abaixo do mínimo — ótimo.</li>
-          ) : null}
-          {compras.map((i) => (
-            <li key={i.id}>
-              <strong>{i.nome}</strong>
-              <span>
-                {' '}
-                · comprar {i.sugeridoCompra} {i.unidadeCompra}
-                {' '}
-                (saldo{' '}
-                {formatarQuantidadeLegivel(
-                  i.saldoAtual,
-                  i.unidadeBase,
-                  i.conversoes,
-                )}
-                )
-              </span>
-            </li>
-          ))}
-        </ul>
+        <section className="estoque-folha">
+          <h2>Lista de compras</h2>
+          <p className="estoque-dica">
+            Quantidade já arredondada na unidade de compra (fardo, caixa, un).
+          </p>
+          <ul className="estoque-lista">
+            {compras.length === 0 ? (
+              <li className="estoque-vazio-inline">Nada abaixo do mínimo.</li>
+            ) : null}
+            {compras.map((i) => (
+              <li key={i.id} className="estoque-compra">
+                <div>
+                  <strong>{i.nome}</strong>
+                  <small>
+                    saldo{' '}
+                    {formatarQuantidadeLegivel(
+                      i.saldoAtual,
+                      i.unidadeBase,
+                      i.conversoes,
+                    )}
+                  </small>
+                </div>
+                <em>
+                  comprar {i.sugeridoCompra} {i.unidadeCompra}
+                </em>
+              </li>
+            ))}
+          </ul>
+        </section>
       ) : null}
 
       {aba === 'alertas' ? (
-        <ul className="estoque-lista">
-          {alertas.length === 0 ? <li>Nenhum alerta aberto</li> : null}
-          {alertas.map((a) => (
-            <li key={a.id}>
-              <strong>{a.tipo}</strong> — {a.mensagem}
-            </li>
-          ))}
-        </ul>
+        <section className="estoque-folha">
+          <h2>Alertas</h2>
+          <ul className="estoque-lista">
+            {alertas.length === 0 ? (
+              <li className="estoque-vazio-inline">Nenhum alerta aberto.</li>
+            ) : null}
+            {alertas.map((a) => (
+              <li key={a.id} className="estoque-alerta">
+                <strong>{a.tipo}</strong>
+                <span>{a.mensagem}</span>
+              </li>
+            ))}
+          </ul>
+        </section>
       ) : null}
     </div>
   )

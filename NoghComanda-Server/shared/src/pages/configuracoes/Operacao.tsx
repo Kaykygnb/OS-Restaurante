@@ -242,6 +242,10 @@ export default function Operacao() {
       ) : (
         <>
           <h3 className="op-subtitulo">Canais</h3>
+          <p className="op-hint">
+            Ligue só o que a casa usa. O PDV e o cardápio passam a oferecer
+            esses caminhos.
+          </p>
           <div className="op-lista">
             {CANAIS.map((c) => (
               <label key={c.campo} className="op-linha">
@@ -277,33 +281,32 @@ export default function Operacao() {
             )}
           </div>
 
-          <h3 className="op-subtitulo">Fluxo de status (editável)</h3>
-          <p className="op-hint">
-            <strong>Recebido</strong> e <strong>Finalizado</strong> são
-            fixos; <strong>Cancelado</strong> sempre existe. No meio, mesa e
-            balcão só têm <strong>Em preparo</strong> e{' '}
-            <strong>Pronto</strong> (nunca o contrário). Entrega/retirada
-            ganham etapas extras do canal.
-          </p>
-
-          <div className="op-editores">
-            {FLUXO_META.filter((f) => f.mostraSe(op)).map((f) => (
-              <EditorFluxo
-                key={f.campo}
-                titulo={f.titulo}
-                campo={f.campo}
-                fluxo={op[f.campo] ?? ['RECEBIDO', 'FINALIZADO']}
-                salvando={salvando === f.campo}
-                onSalvar={(campo, fluxo) => void salvarFluxo(campo, fluxo)}
-              />
-            ))}
-            {!op.aceitaMesa &&
-            !op.aceitaBalcao &&
-            !op.aceitaEntrega &&
-            !op.aceitaRetirada ? (
-              <p className="op-hint">Ative ao menos um canal para editar fluxos.</p>
-            ) : null}
-          </div>
+          <details className="op-avancado">
+            <summary>Caminho do pedido na cozinha</summary>
+            <p className="op-hint">
+              Recebido e Finalizado são fixos. No meio, mesa e balcão só têm
+              Em preparo e Pronto, nessa ordem. Entrega e retirada podem ganhar
+              etapas a mais.
+            </p>
+            <div className="op-editores">
+              {FLUXO_META.filter((f) => f.mostraSe(op)).map((f) => (
+                <EditorFluxo
+                  key={f.campo}
+                  titulo={f.titulo}
+                  campo={f.campo}
+                  fluxo={op[f.campo] ?? ['RECEBIDO', 'FINALIZADO']}
+                  salvando={salvando === f.campo}
+                  onSalvar={(campo, fluxo) => void salvarFluxo(campo, fluxo)}
+                />
+              ))}
+              {!op.aceitaMesa &&
+              !op.aceitaBalcao &&
+              !op.aceitaEntrega &&
+              !op.aceitaRetirada ? (
+                <p className="op-hint">Ative ao menos um canal para editar fluxos.</p>
+              ) : null}
+            </div>
+          </details>
         </>
       )}
     </section>

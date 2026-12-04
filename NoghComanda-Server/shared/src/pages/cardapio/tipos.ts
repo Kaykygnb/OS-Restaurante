@@ -43,6 +43,10 @@ export type EstoqueSelo = {
   selo: string
   label: string
   temFicha: boolean
+  /** Saldo real do item de estoque (ex.: "12 un"). */
+  saldoLabel?: string | null
+  /** Quantas vendas este produto ainda aguenta (gargalo). */
+  vendasLabel?: string | null
 }
 
 export type Item = {
@@ -125,6 +129,8 @@ export type ModalProduto = {
   tipo: ItemTipo
   modo: 'criar' | 'editar'
   itemId?: string
+  /** Após criar, abre direto na ficha por tamanho. */
+  abaInicial?: 'dados' | 'ficha'
 }
 
 export type ModalGrupo = {

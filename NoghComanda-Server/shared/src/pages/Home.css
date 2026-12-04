@@ -146,6 +146,136 @@
   color: rgba(255, 255, 255, 0.8);
 }
 
+.home-graficos {
+  display: grid;
+  gap: 12px;
+  margin-top: 16px;
+}
+
+@media (min-width: 860px) {
+  .home-graficos {
+    grid-template-columns: 1.4fr 0.8fr;
+  }
+}
+
+.home-grafico {
+  background: #fff;
+  border: 1px solid #e3e6eb;
+  border-radius: 14px;
+  padding: 14px 16px 16px;
+}
+
+.home-grafico header h2 {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 650;
+}
+
+.home-grafico header p,
+.home-grafico-vazio {
+  margin: 2px 0 0;
+  color: #6b7280;
+  font-size: 12.5px;
+}
+
+.home-barras {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 8px;
+  align-items: end;
+  margin-top: 14px;
+  min-height: 180px;
+}
+
+.home-barra {
+  display: grid;
+  grid-template-rows: auto 120px auto;
+  gap: 6px;
+  justify-items: center;
+  min-width: 0;
+}
+
+.home-barra-valor {
+  font-size: 10px;
+  color: #6b7280;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+  line-height: 1.2;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.home-barra-trilho {
+  width: 100%;
+  max-width: 28px;
+  height: 120px;
+  border-radius: 8px;
+  background: #f3f4f6;
+  display: flex;
+  align-items: flex-end;
+  overflow: hidden;
+}
+
+.home-barra-fill {
+  display: block;
+  width: 100%;
+  border-radius: 8px 8px 0 0;
+  background: linear-gradient(180deg, #3b82f6 0%, #1b2230 100%);
+}
+
+.home-barra-dia {
+  font-size: 11px;
+  font-weight: 650;
+  color: #374151;
+  text-transform: capitalize;
+}
+
+.home-canais {
+  list-style: none;
+  margin: 14px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 12px;
+}
+
+.home-canais li {
+  display: grid;
+  gap: 6px;
+}
+
+.home-canais li > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 13px;
+}
+
+.home-canais strong {
+  color: #181c24;
+}
+
+.home-canais span {
+  color: #6b7280;
+  font-variant-numeric: tabular-nums;
+}
+
+.home-canal-trilho {
+  display: block;
+  height: 8px;
+  border-radius: 999px;
+  background: #f3f4f6;
+  overflow: hidden;
+}
+
+.home-canal-trilho > span {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: #1b2230;
+}
+
 .home-atalhos {
   margin-top: 24px;
 }

@@ -13,6 +13,7 @@ import { join } from 'node:path'
 import { prisma } from '../../db.js'
 import { registrarMovimento, MILESIMOS_POR_UNIDADE } from './estoqueService.js'
 import { centavosParaMicroPorUnidade } from './numeros.js'
+import { normalizarNome } from './crud.js'
 
 function erroHttp(status, message) {
   const e = new Error(message)
@@ -52,6 +53,7 @@ export function parseXmlNfe(xml) {
 
   const vFrete = Math.round(parseFloat(tag(texto, 'vFrete') || '0') * 100) || 0
   const vDesc = Math.round(parseFloat(tag(texto, 'vDesc') || '0') * 100) || 0
+  const vNF = Math.round(parseFloat(tag(texto, 'vNF') || '0') * 100) || 0
 
   /** @type {Array<object>} */
   const produtos = []
@@ -77,6 +79,7 @@ export function parseXmlNfe(xml) {
     emitente: { cnpj: cnpjEmit, razaoSocial: xNome },
     vFreteCentavos: vFrete,
     vDescCentavos: vDesc,
+    vNFCentavos: vNF,
     produtos,
   }
 }
@@ -111,6 +114,43 @@ export async function importarXml(xmlBruto, { pastaStorage } = {}) {
 
   const somaItens = parsed.produtos.reduce((s, p) => s + p.vProdCentavos, 0) || 1
 
+  // * Itens ativos pra sugerir por nome parecido (quando não há vínculo salvo)
+  const itensAtivos = await prisma.itemEstoque.findMany({
+    where: { ativo: true },
+    select: {
+      id: true,
+      nome: true,
+      tipo: true,
+      unidadeBase: true,
+      saldoAtual: true,
+      custoMedioAtual: true,
+      ean: true,
+    },
+  })
+
+  function sugerirPorNome(xProd, ean) {
+    const alvo = normalizarNome(xProd)
+    const eanDig = String(ean || '').replace(/\D/g, '')
+    const scored = []
+    for (const it of itensAtivos) {
+      let score = 0
+      if (eanDig && it.ean && String(it.ean).replace(/\D/g, '') === eanDig) {
+        score = 100
+      } else {
+        const n = normalizarNome(it.nome)
+        if (n === alvo) score = 95
+        else if (n.includes(alvo) || alvo.includes(n)) score = 75
+        else {
+          const ta = new Set(alvo.split(/\s+/).filter((t) => t.length > 2))
+          const hit = n.split(/\s+/).filter((t) => ta.has(t)).length
+          if (hit > 0) score = 40 + hit * 12
+        }
+      }
+      if (score >= 40) scored.push({ ...it, score })
+    }
+    return scored.sort((a, b) => b.score - a.score).slice(0, 5)
+  }
+
   const linhas = []
   for (const p of parsed.produtos) {
     let vinculo = null
@@ -136,6 +176,10 @@ export async function importarXml(xmlBruto, { pastaStorage } = {}) {
     const custoUnitCentavos =
       p.qCom > 0 ? Math.round(custoTotalItem / p.qCom) : custoTotalItem
 
+    const sugestoes = vinculo
+      ? []
+      : sugerirPorNome(p.xProd, p.cEAN)
+
     linhas.push({
       ...p,
       ajusteCentavos: ajuste,
@@ -143,9 +187,11 @@ export async function importarXml(xmlBruto, { pastaStorage } = {}) {
       custoUnitCentavos,
       fatorConversao: fator,
       qtdMilesimos,
-      itemId: vinculo?.itemId ?? null,
-      itemNome: vinculo?.item?.nome ?? null,
+      itemId: vinculo?.itemId ?? sugestoes[0]?.id ?? null,
+      itemNome: vinculo?.item?.nome ?? sugestoes[0]?.nome ?? null,
       vinculado: Boolean(vinculo),
+      sugerido: !vinculo && sugestoes.length > 0,
+      sugestoes,
     })
   }
 

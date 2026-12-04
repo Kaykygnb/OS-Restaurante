@@ -1,3 +1,4 @@
+import { API_BASE } from '../config'
 import { api } from '../http'
 
 export type ItemEstoqueApi = {
@@ -71,6 +72,26 @@ export function criarItemEstoque(body: Record<string, unknown>) {
     '/estoque/itens',
     { method: 'POST', body: JSON.stringify(body) },
   )
+}
+
+export function atualizarItemEstoque(
+  id: number,
+  body: Record<string, unknown>,
+) {
+  return api<ItemEstoqueApi>(`/estoque/itens/${id}`, {
+    method: 'PATCH',
+    body: JSON.stringify(body),
+  })
+}
+
+export function criarConversaoItem(
+  itemId: number,
+  body: { nome: string; fator: number },
+) {
+  return api(`/estoque/itens/${itemId}/conversoes`, {
+    method: 'POST',
+    body: JSON.stringify(body),
+  })
 }
 
 export function entradaManual(body: {
@@ -154,6 +175,8 @@ export function controlarRevendaApi(body: {
   itemEstoqueId?: number
   nome?: string
   substituir?: boolean
+  /** Unidades do estoque baixadas por venda deste tamanho. */
+  quantidadeUnidades?: number
 }) {
   return api<{
     ok: boolean
@@ -167,12 +190,55 @@ export function controlarRevendaApi(body: {
   })
 }
 
+export type NfeSugestaoApi = {
+  id: number
+  nome: string
+  tipo: string
+  unidadeBase: string
+  saldoAtual: number
+  custoMedioAtual: number
+  ean?: string | null
+  score: number
+}
+
+export type NfeLinhaApi = {
+  cProd: string
+  xProd: string
+  qCom: number
+  uCom?: string
+  cEAN?: string | null
+  vProdCentavos: number
+  custoUnitCentavos: number
+  custoTotalCentavos: number
+  ajusteCentavos?: number
+  fatorConversao: number
+  qtdMilesimos: number
+  itemId: number | null
+  itemNome: string | null
+  vinculado: boolean
+  sugerido?: boolean
+  sugestoes?: NfeSugestaoApi[]
+}
+
+export type NfeImportResultApi = {
+  nota: { id: number; chave: string; status: string; caminhoXml?: string | null }
+  fornecedor: { id: number; cnpj: string; razaoSocial: string } | null
+  linhas: NfeLinhaApi[]
+  parsed: {
+    chave: string
+    emitente: { cnpj: string; razaoSocial: string }
+    vNFCentavos?: number
+    vFreteCentavos?: number
+    vDescCentavos?: number
+  }
+}
+
 export function statusEstoqueTamanhoApi(tamanhoId: number) {
   return api<{
     temFicha: boolean
     estoqueOk: boolean
     modo: string
-    itemEstoque: ItemEstoqueApi | null
+    itemEstoque: (ItemEstoqueApi & { saldoLabel?: string }) | null
     produtoNome: string
     mensagem?: string
   }>(`/estoque/tamanhos/${tamanhoId}/status`)
@@ -192,7 +258,7 @@ export function usosItemEstoqueApi(id: number) {
 }
 
 export function importarNfeXml(xml: string) {
-  return api('/estoque/nfe/importar', {
+  return api<NfeImportResultApi>('/estoque/nfe/importar', {
     method: 'POST',
     body: JSON.stringify({ xml }),
   })
@@ -204,12 +270,47 @@ export function confirmarNfeApi(
     cProd: string
     itemId: number
     fatorConversao: number
+    ean?: string | null
   }>,
 ) {
   return api(`/estoque/nfe/${id}/confirmar`, {
     method: 'POST',
     body: JSON.stringify({ vinculos }),
   })
+}
+
+/** Baixa o XML gravado na importação (com auth). */
+export async function baixarXmlNfeApi(id: number, nomeArquivo?: string) {
+  const token = (() => {
+    try {
+      for (const key of [
+        'gerently-painel-conta',
+        'nogh-sessao-operador',
+      ] as const) {
+        const raw = localStorage.getItem(key)
+        if (!raw) continue
+        const o = JSON.parse(raw) as { token?: string }
+        if (o?.token) return o.token
+      }
+    } catch {
+      /* ignore */
+    }
+    return null
+  })()
+  const res = await fetch(`${API_BASE}/estoque/nfe/${id}/xml`, {
+    headers: token ? { Authorization: `Bearer ${token}` } : {},
+  })
+  if (!res.ok) {
+    const msg = await res.text().catch(() => '')
+    throw new Error(msg || 'Não foi possível baixar o XML')
+  }
+  const blob = await res.blob()
+  const url = URL.createObjectURL(blob)
+  const a = document.createElement('a')
+  a.href = url
+  a.download = nomeArquivo || `nfe-${id}.xml`
+  a.click()
+  URL.revokeObjectURL(url)
 }
 
 export function abrirInventarioApi(itemIds?: number[]) {

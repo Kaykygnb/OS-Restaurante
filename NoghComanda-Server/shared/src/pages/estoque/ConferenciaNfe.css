@@ -1,0 +1,196 @@
+.conf-nfe {
+  display: grid;
+  gap: 1rem;
+  max-width: 44rem;
+}
+
+.conf-nfe-cab {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  align-items: flex-start;
+}
+
+.conf-nfe-cab h2 {
+  margin: 0;
+  font-size: 1.2rem;
+}
+
+.conf-nfe-cab p {
+  margin: 0.25rem 0 0;
+  color: #6b7280;
+  font-size: 0.88rem;
+}
+
+.conf-nfe-chave {
+  word-break: break-all;
+  font-size: 0.75rem !important;
+}
+
+.conf-nfe-cab-acoes {
+  display: flex;
+  gap: 0.4rem;
+  flex-shrink: 0;
+}
+
+.conf-nfe-dica {
+  margin: 0;
+  color: #374151;
+  font-size: 0.9rem;
+  line-height: 1.45;
+}
+
+.conf-nfe-lista {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.conf-nfe-card {
+  background: #fff;
+  border: 1px solid #e5e7eb;
+  border-radius: 10px;
+  padding: 0.85rem;
+  display: grid;
+  gap: 0.55rem;
+}
+
+.conf-nfe-card.badge-falta {
+  border-color: #8a5a3a;
+}
+
+.conf-nfe-card.badge-sugerido {
+  border-color: #3a6a8a;
+}
+
+.conf-nfe-card.badge-ok,
+.conf-nfe-card.badge-salvo {
+  border-color: #1b2230;
+}
+
+.conf-nfe-prod strong {
+  display: block;
+  font-size: 0.98rem;
+}
+
+.conf-nfe-prod small,
+.conf-nfe-status {
+  color: #6b7280;
+  font-size: 0.8rem;
+}
+
+.conf-nfe-sug {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.3rem;
+}
+
+.conf-nfe-sug button {
+  width: 100%;
+  text-align: left;
+  border: 1px solid #e5e7eb;
+  background: #f9fafb;
+  color: #181c24;
+  border-radius: 8px;
+  padding: 0.5rem 0.65rem;
+  cursor: pointer;
+  font: inherit;
+}
+
+.conf-nfe-sug button.ativa {
+  border-color: #111827;
+  background: #f3f4f6;
+}
+
+.conf-nfe-sug strong {
+  display: block;
+}
+
+.conf-nfe-sug small {
+  color: #6b7280;
+  font-size: 0.75rem;
+}
+
+.conf-nfe-busca-row {
+  display: flex;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+  align-items: end;
+}
+
+.conf-nfe-busca-row > input {
+  flex: 1;
+  min-width: 10rem;
+  background: #fff;
+  border: 1px solid #d1d5db;
+  color: #181c24;
+  border-radius: 8px;
+  padding: 0.45rem 0.6rem;
+  font: inherit;
+}
+
+.conf-nfe-busca-row label {
+  display: grid;
+  gap: 0.2rem;
+  font-size: 0.75rem;
+  color: #6b7280;
+}
+
+.conf-nfe-busca-row label input {
+  width: 5.5rem;
+  background: #fff;
+  border: 1px solid #d1d5db;
+  color: #181c24;
+  border-radius: 8px;
+  padding: 0.45rem 0.5rem;
+  font: inherit;
+}
+
+.conf-nfe-escolhido {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 0.88rem;
+}
+
+.conf-nfe-escolhido .falta-txt {
+  color: #b45309;
+}
+
+.conf-nfe-btn {
+  border: 0;
+  border-radius: 8px;
+  padding: 0.5rem 0.85rem;
+  font-weight: 650;
+  cursor: pointer;
+  font: inherit;
+}
+
+.conf-nfe-btn.pri {
+  background: #1b2230;
+  color: #fff;
+}
+
+.conf-nfe-btn.sec {
+  background: #fff;
+  color: #181c24;
+  border: 1px solid #d1d5db;
+}
+
+.conf-nfe-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.conf-nfe-erro {
+  color: #b91c1c;
+  margin: 0;
+}
+
+.conf-nfe-rodape {
+  display: flex;
+  justify-content: flex-end;
+}

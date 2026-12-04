@@ -49,6 +49,16 @@ export default function FichaTecnicaEditor({
   const [erro, setErro] = useState('')
   const [ok, setOk] = useState('')
   const [salvando, setSalvando] = useState(false)
+  const [buscaItem, setBuscaItem] = useState('')
+  const [linhaBuscaKey, setLinhaBuscaKey] = useState<string | null>(null)
+
+  const itensFiltrados = useMemo(() => {
+    const q = buscaItem.trim().toLowerCase()
+    if (!q) return itens.slice(0, 30)
+    return itens
+      .filter((i) => i.nome.toLowerCase().includes(q))
+      .slice(0, 30)
+  }, [itens, buscaItem])
 
   useEffect(() => {
     void (async () => {
@@ -161,6 +171,12 @@ export default function FichaTecnicaEditor({
               ? `Versão ${versao} ativa`
               : 'Sem ficha — este produto não baixa estoque'}
           </p>
+          <p className="ficha-tec-legenda">
+            <strong>Item</strong> = o que sai do estoque ·{' '}
+            <strong>Qtd / venda</strong> = quanto baixa em cada venda ·{' '}
+            <strong>Perda %</strong> = desperdício a mais ·{' '}
+            <strong>Custo</strong> = estimado dessa linha
+          </p>
         </div>
         <button type="button" onClick={addLinha}>
           + ingrediente
@@ -171,70 +187,132 @@ export default function FichaTecnicaEditor({
       {ok ? <p className="ficha-tec-ok">{ok}</p> : null}
 
       <div className="ficha-tec-linhas">
-        {linhas.map((l, idx) => (
-          <div key={l.key} className="ficha-tec-linha">
-            <select
-              value={l.itemEstoqueId}
-              onChange={(e) => {
-                const v = Number(e.target.value)
-                setLinhas((prev) =>
-                  prev.map((x) =>
-                    x.key === l.key ? { ...x, itemEstoqueId: v } : x,
-                  ),
-                )
-              }}
-            >
-              {itens.map((i) => (
-                <option key={i.id} value={i.id}>
-                  {i.nome}
-                </option>
-              ))}
-            </select>
-            <input
-              type="number"
-              step="0.001"
-              value={l.quantidadeUnidades}
-              onChange={(e) =>
-                setLinhas((prev) =>
-                  prev.map((x) =>
-                    x.key === l.key
-                      ? { ...x, quantidadeUnidades: e.target.value }
-                      : x,
-                  ),
-                )
-              }
-              aria-label="Quantidade"
-            />
-            <input
-              type="number"
-              step="0.1"
-              value={l.fatorPerdaPct}
-              onChange={(e) =>
-                setLinhas((prev) =>
-                  prev.map((x) =>
-                    x.key === l.key
-                      ? { ...x, fatorPerdaPct: e.target.value }
-                      : x,
-                  ),
-                )
-              }
-              aria-label="Perda %"
-              placeholder="perda %"
-            />
-            <span className="ficha-tec-custo">
-              {formatarCentavos(custos.porLinha[idx] || 0)}
-            </span>
-            <button
-              type="button"
-              className="ficha-tec-remover"
-              onClick={() =>
-                setLinhas((prev) => prev.filter((x) => x.key !== l.key))
-              }
-            >
-              ×
-            </button>
-          </div>
-        ))}
+        {linhas.map((l, idx) => {
+          const nomeAtual =
+            itens.find((i) => i.id === l.itemEstoqueId)?.nome || 'Escolher…'
+          const mostrandoBusca = linhaBuscaKey === l.key
+          return (
+            <div key={l.key} className="ficha-tec-linha-bloco">
+              <div className="ficha-tec-linha">
+                <label className="ficha-tec-campo">
+                  <span className="ficha-tec-campo-lab">Item do estoque</span>
+                  <button
+                    type="button"
+                    className="ficha-tec-item-btn"
+                    onClick={() => {
+                      setLinhaBuscaKey(l.key)
+                      setBuscaItem('')
+                    }}
+                  >
+                    {nomeAtual}
+                  </button>
+                </label>
+                <label className="ficha-tec-campo">
+                  <span className="ficha-tec-campo-lab">Qtd / venda</span>
+                  <input
+                    type="number"
+                    step="0.001"
+                    value={l.quantidadeUnidades}
+                    onChange={(e) =>
+                      setLinhas((prev) =>
+                        prev.map((x) =>
+                          x.key === l.key
+                            ? { ...x, quantidadeUnidades: e.target.value }
+                            : x,
+                        ),
+                      )
+                    }
+                    aria-label="Quantidade por venda"
+                    title="Quanto baixa do estoque a cada venda deste tamanho"
+                  />
+                </label>
+                <label className="ficha-tec-campo">
+                  <span className="ficha-tec-campo-lab">Perda %</span>
+                  <input
+                    type="number"
+                    step="0.1"
+                    value={l.fatorPerdaPct}
+                    onChange={(e) =>
+                      setLinhas((prev) =>
+                        prev.map((x) =>
+                          x.key === l.key
+                            ? { ...x, fatorPerdaPct: e.target.value }
+                            : x,
+                        ),
+                      )
+                    }
+                    aria-label="Perda percentual"
+                    title="Percentual a mais por desperdício (0 = sem perda)"
+                    placeholder="0"
+                  />
+                </label>
+                <div className="ficha-tec-campo">
+                  <span className="ficha-tec-campo-lab">Custo</span>
+                  <span className="ficha-tec-custo">
+                    {formatarCentavos(custos.porLinha[idx] || 0)}
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  className="ficha-tec-remover"
+                  title="Remover linha"
+                  aria-label="Remover linha"
+                  onClick={() =>
+                    setLinhas((prev) => prev.filter((x) => x.key !== l.key))
+                  }
+                >
+                  ×
+                </button>
+              </div>
+              {mostrandoBusca ? (
+                <div className="ficha-tec-busca">
+                  <input
+                    autoFocus
+                    value={buscaItem}
+                    onChange={(e) => setBuscaItem(e.target.value)}
+                    placeholder="Pesquisar item do estoque…"
+                  />
+                  <ul>
+                    {itensFiltrados.length === 0 ? (
+                      <li className="vazio">Nenhum item</li>
+                    ) : null}
+                    {itensFiltrados.map((i) => (
+                      <li key={i.id}>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setLinhas((prev) =>
+                              prev.map((x) =>
+                                x.key === l.key
+                                  ? { ...x, itemEstoqueId: i.id }
+                                  : x,
+                              ),
+                            )
+                            setLinhaBuscaKey(null)
+                            setBuscaItem('')
+                          }}
+                        >
+                          {i.nome}
+                          <small>
+                            {' '}
+                            · {i.tipo} · {i.unidadeBase.toLowerCase()}
+                          </small>
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                  <button
+                    type="button"
+                    className="ficha-tec-busca-fechar"
+                    onClick={() => setLinhaBuscaKey(null)}
+                  >
+                    Fechar
+                  </button>
+                </div>
+              ) : null}
+            </div>
+          )
+        })}
       </div>
 
       <footer className="ficha-tec-rodape">

@@ -3,7 +3,7 @@
  * Consome /api/vendas + mesas + formas-pagamento + operação + cardápio.
  */
 
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { listarCategorias } from '../api/cardapio/categorias'
 import type { CategoriaApi } from '../api/cardapio/categorias/tipos'
 import { listarGruposExtras } from '../api/cardapio/grupos-extras'
@@ -57,6 +57,24 @@ function vendaTemProdutoLocal(v: VendaApi) {
 type Tela = 'lista' | 'abrir' | 'detalhe'
 type AbaLista = 'abertas' | 'historico'
 
+function IconeVenda({ children }: { children: ReactNode }) {
+  return (
+    <svg
+      width="18"
+      height="18"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.85"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      {children}
+    </svg>
+  )
+}
+
 type AcaoConfirmacao =
   | { tipo: 'item'; pedidoId: number; itemId: number }
   | { tipo: 'venda' }
@@ -91,7 +109,10 @@ export default function Vendas({
   const somenteLeitura =
     consulta || (!podeEditar && !podeAbrir && !podePagar)
   const [tela, setTela] = useState<Tela>('lista')
-  const [abaLista, setAbaLista] = useState<AbaLista>('abertas')
+  const [emPdv, setEmPdv] = useState(inicioPdv)
+  const [abertasPdv, setAbertasPdv] = useState<VendaApi[]>([])
+  const pdvIniciado = useRef(false)
+  const [abaLista, setAbaLista] = useState<AbaLista | null>('abertas')
   const [vendaId, setVendaId] = useState<number | null>(null)
   const [venda, setVenda] = useState<VendaApi | null>(null)
   const [lista, setLista] = useState<VendaApi[]>([])
@@ -199,30 +220,29 @@ export default function Vendas({
         if (consulta) return
         // Aba PDV, ou vindo de Caixas → “Abrir PDV”: duas colunas
         const abrirPdv = inicioPdv || consumirAbrirPdv()
-        if (!abrirPdv) return
+        if (!abrirPdv || pdvIniciado.current) return
+        pdvIniciado.current = true
+        setEmPdv(true)
         if (!base.turno) {
-          setErro(
-            'Abra um caixa do operador antes. O PDV fica ligado ao turno.',
-          )
+          setErro('Abra o caixa antes de usar o PDV.')
           return
         }
         const abertas = await listarVendas({})
-        if (abertas.length > 0) {
-          const v = await buscarVenda(abertas[0].id)
-          setVenda(v)
-          setVendaId(v.id)
-          setTela('detalhe')
-          setAviso(
-            `PDV · ${base.turno.caixaNome} · ${v.codigo} (venda em aberto)`,
-          )
-          return
-        }
+        setAbertasPdv(abertas)
         if (base.op.aceitaBalcao) {
           const v = await abrirVenda({ tipo: 'BALCAO' })
           setVenda(v)
           setVendaId(v.id)
           setTela('detalhe')
-          setAviso(`PDV · ${base.turno.caixaNome} · ${v.codigo}`)
+          setAviso('')
+          return
+        }
+        if (abertas.length > 0) {
+          const v = await buscarVenda(abertas[0].id)
+          setVenda(v)
+          setVendaId(v.id)
+          setTela('detalhe')
+          setAviso('')
           return
         }
         setTela('abrir')
@@ -233,10 +253,23 @@ export default function Vendas({
   }, [carregarBase, inicioPdv, consulta])
 
   useEffect(() => {
-    if (tela !== 'lista') return
+    if (tela !== 'lista' || !abaLista) return
     if (abaLista === 'abertas') void carregarLista()
     else void carregarHistorico()
   }, [tela, abaLista, carregarLista, carregarHistorico])
+
+  const resumoAbertas = useMemo(() => {
+    if (carregandoLista && lista.length === 0) {
+      return 'Comandas que ainda não fecharam.'
+    }
+    if (lista.length === 0) return 'Nenhuma comanda aberta agora.'
+    const resto = lista.reduce(
+      (s, v) => s + (v.totais?.resto ?? v.totais?.total ?? 0),
+      0,
+    )
+    const n = lista.length
+    return `${n} ${n === 1 ? 'comanda' : 'comandas'} · ${formatarReais(resto)} ainda na casa.`
+  }, [carregandoLista, lista])
 
   useEffect(() => {
     if (tela !== 'abrir') return
@@ -414,10 +447,80 @@ export default function Vendas({
     setErro('')
     try {
       const v = await fecharVenda(vendaId)
-      setVenda(v)
-      setAviso(`Venda ${v.codigo} fechada.`)
+      setAbertasPdv((lista) => lista.filter((item) => item.id !== v.id))
+      if (emPdv && operacao?.aceitaBalcao) {
+        const livre = await abrirVenda({ tipo: 'BALCAO' })
+        setVenda(livre)
+        setVendaId(livre.id)
+        setTela('detalhe')
+        setAviso('')
+      } else {
+        setVenda(v)
+        setAviso(`Venda ${v.codigo} fechada.`)
+      }
     } catch (err) {
       setErro(mensagemErro(err, 'Não foi possível fechar.'))
+    } finally {
+      setEnviando(false)
+    }
+  }
+
+  async function trocarVendaPdv(id: number) {
+    if (id === vendaId || enviando) return
+    const atual = venda
+    setEnviando(true)
+    setErro('')
+    try {
+      if (
+        atual &&
+        atual.status === 'ABERTA' &&
+        !vendaTemProdutoLocal(atual)
+      ) {
+        await cancelarVenda(atual.id, 'Sem itens')
+      } else if (atual && vendaTemProdutoLocal(atual)) {
+        setAbertasPdv((lista) =>
+          lista.some((item) => item.id === atual.id) ? lista : [atual, ...lista],
+        )
+      }
+      const v = await buscarVenda(id)
+      setVenda(v)
+      setVendaId(v.id)
+      setTela('detalhe')
+      setAviso('')
+    } catch (err) {
+      setErro(mensagemErro(err, 'Não foi possível abrir essa venda.'))
+    } finally {
+      setEnviando(false)
+    }
+  }
+
+  async function novoBalcaoPdv() {
+    if (enviando) return
+    const atual = venda
+    if (
+      atual &&
+      atual.tipo === 'BALCAO' &&
+      atual.status === 'ABERTA' &&
+      !vendaTemProdutoLocal(atual)
+    ) {
+      setAviso('')
+      return
+    }
+    setEnviando(true)
+    setErro('')
+    try {
+      if (atual && vendaTemProdutoLocal(atual)) {
+        setAbertasPdv((lista) =>
+          lista.some((item) => item.id === atual.id) ? lista : [atual, ...lista],
+        )
+      }
+      const v = await abrirVenda({ tipo: 'BALCAO' })
+      setVenda(v)
+      setVendaId(v.id)
+      setTela('detalhe')
+      setAviso('')
+    } catch (err) {
+      setErro(mensagemErro(err, 'Não foi possível abrir o balcão.'))
     } finally {
       setEnviando(false)
     }
@@ -440,7 +543,7 @@ export default function Vendas({
               <h1>{consulta ? 'Vendas' : 'Vendas'}</h1>
               <p>
                 {consulta
-                  ? 'Comandas abertas e histórico — só consulta. Lançamento fica no app do operador.'
+                  ? 'O que ainda está na casa e o que já saiu. Lançar pedido fica no app do operador.'
                   : turno
                     ? `Turno ${turno.caixaNome} · ${turno.usuarioNome}`
                     : 'Abra um caixa em Caixas e use Abrir PDV para lançar.'}
@@ -499,7 +602,98 @@ export default function Vendas({
           <p className="vendas-aviso">{aviso}</p>
         ) : null}
 
-        {tela === 'lista' ? (
+        {tela === 'lista' && consulta ? (
+          <div className="vendas-blocos">
+            <section
+              className={`vendas-bloco${abaLista === 'abertas' ? ' aberto' : ''}`}
+            >
+              <button
+                type="button"
+                className="vendas-bloco-cab"
+                aria-expanded={abaLista === 'abertas'}
+                onClick={() =>
+                  setAbaLista((atual) =>
+                    atual === 'abertas' ? null : 'abertas',
+                  )
+                }
+              >
+                <span className="vendas-bloco-icone">
+                  <IconeVenda>
+                    <path d="M4 7h16" />
+                    <path d="M4 12h16" />
+                    <path d="M4 17h10" />
+                  </IconeVenda>
+                </span>
+                <span className="vendas-bloco-txt">
+                  <strong>Na casa agora</strong>
+                  <span>{resumoAbertas}</span>
+                </span>
+                <span className="vendas-bloco-seta" aria-hidden="true">
+                  {abaLista === 'abertas' ? '−' : '+'}
+                </span>
+              </button>
+              {abaLista === 'abertas' ? (
+                <div className="vendas-bloco-painel">
+                  <ListaAbertas
+                    vendas={lista}
+                    filtroTipo={filtroTipo}
+                    tiposDisponiveis={tiposDisponiveis}
+                    carregando={carregandoLista}
+                    somenteLeitura
+                    recolherCanal
+                    onFiltro={setFiltroTipo}
+                    onAbrir={(id) => void irParaDetalhe(id)}
+                  />
+                </div>
+              ) : null}
+            </section>
+
+            <section
+              className={`vendas-bloco${abaLista === 'historico' ? ' aberto' : ''}`}
+            >
+              <button
+                type="button"
+                className="vendas-bloco-cab"
+                aria-expanded={abaLista === 'historico'}
+                onClick={() =>
+                  setAbaLista((atual) =>
+                    atual === 'historico' ? null : 'historico',
+                  )
+                }
+              >
+                <span className="vendas-bloco-icone">
+                  <IconeVenda>
+                    <circle cx="12" cy="12" r="8" />
+                    <path d="M12 8v4l3 2" />
+                  </IconeVenda>
+                </span>
+                <span className="vendas-bloco-txt">
+                  <strong>O que já saiu</strong>
+                  <span>
+                    Fechadas e canceladas. Começa em hoje — outro dia fica
+                    recolhido.
+                  </span>
+                </span>
+                <span className="vendas-bloco-seta" aria-hidden="true">
+                  {abaLista === 'historico' ? '−' : '+'}
+                </span>
+              </button>
+              {abaLista === 'historico' ? (
+                <div className="vendas-bloco-painel">
+                  <HistoricoVendas
+                    vendas={historico}
+                    carregando={carregandoHistorico}
+                    recolherFiltros
+                    onAbrir={(id) => void irParaDetalhe(id)}
+                    onAtualizar={() => void carregarHistorico()}
+                  />
+                </div>
+              ) : null}
+            </section>
+          </div>
+        ) : null}
+
+        {tela === 'lista' && !consulta ? (
           <>
             <div className="vendas-abas" role="tablist" aria-label="Visão de vendas">
               <button
@@ -530,18 +724,17 @@ export default function Vendas({
                 filtroTipo={filtroTipo}
                 tiposDisponiveis={tiposDisponiveis}
                 carregando={carregandoLista}
-                somenteLeitura={consulta}
                 onFiltro={setFiltroTipo}
                 onAbrir={(id) => void irParaDetalhe(id)}
               />
-            ) : (
+            ) : abaLista === 'historico' ? (
               <HistoricoVendas
                 vendas={historico}
                 carregando={carregandoHistorico}
                 onAbrir={(id) => void irParaDetalhe(id)}
                 onAtualizar={() => void carregarHistorico()}
               />
-            )}
+            ) : null}
           </>
         ) : null}
 
@@ -567,6 +760,11 @@ export default function Vendas({
             podePagar={podePagar}
             podeCancelarItem={podeCancelarItem}
             podeCancelarVenda={podeCancelarVenda}
+            emPdv={emPdv}
+            abertas={abertasPdv}
+            podeNovoBalcao={operacao?.aceitaBalcao === true}
+            onTrocarVenda={(id) => void trocarVendaPdv(id)}
+            onNovoBalcao={() => void novoBalcaoPdv()}
             onVoltar={() => {
               const atual = venda
               setTela('lista')

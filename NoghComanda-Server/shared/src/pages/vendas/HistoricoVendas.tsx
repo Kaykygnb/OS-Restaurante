@@ -10,6 +10,8 @@ import {
 type Props = {
   vendas: VendaApi[]
   carregando: boolean
+  /** Admin: busca, status, canal e datas começam fechados. A lista de hoje fica à vista. */
+  recolherFiltros?: boolean
   onAbrir: (id: number) => void
   onAtualizar: () => void
 }
@@ -38,6 +40,7 @@ function horaCurta(iso: string | null | undefined) {
 export default function HistoricoVendas({
   vendas,
   carregando,
+  recolherFiltros = false,
   onAbrir,
   onAtualizar,
 }: Props) {
@@ -50,7 +53,10 @@ export default function HistoricoVendas({
   const filtradas = useMemo(() => {
     const q = busca.trim().toLocaleLowerCase('pt-BR')
     return vendas
-      .filter((v) => status === 'TODAS' || v.status === status)
+      .filter((v) => {
+        if (recolherFiltros && v.status === 'ABERTA') return false
+        return status === 'TODAS' || v.status === status
+      })
       .filter((v) => tipo === 'TODAS' || v.tipo === tipo)
       .filter((v) => {
         const ref = v.fechadoEm || v.canceladoEm || v.abertoEm
@@ -79,7 +85,7 @@ export default function HistoricoVendas({
             .includes(q)
         )
       })
-  }, [vendas, status, tipo, de, ate, busca])
+  }, [vendas, status, tipo, de, ate, busca, recolherFiltros])
 
   const totais = useMemo(() => {
     let faturado = 0
@@ -96,63 +102,65 @@ export default function HistoricoVendas({
     return { faturado, qtdFechadas, qtdCanceladas }
   }, [filtradas])
 
-  return (
-    <div className="vendas-historico">
-      <div className="vendas-hist-filtros">
-        <input
-          className="vendas-hist-busca"
-          value={busca}
-          onChange={(e) => setBusca(e.target.value)}
-          placeholder="Buscar código, mesa, cliente…"
-          aria-label="Buscar no histórico"
-        />
-        <div className="vendas-hist-row">
-          <label className="vendas-hist-campo">
-            <span>Status</span>
-            <select
-              value={status}
-              onChange={(e) =>
-                setStatus(e.target.value as StatusVendaApi | 'TODAS')
-              }
-            >
-              <option value="TODAS">Todos</option>
-              <option value="FECHADA">Fechadas</option>
-              <option value="CANCELADA">Canceladas</option>
+  const filtros = (
+    <div className="vendas-hist-filtros">
+      <input
+        className="vendas-hist-busca"
+        value={busca}
+        onChange={(e) => setBusca(e.target.value)}
+        placeholder="Buscar código, mesa, cliente…"
+        aria-label="Buscar no histórico"
+      />
+      <div className="vendas-hist-row">
+        <label className="vendas-hist-campo">
+          <span>Status</span>
+          <select
+            value={status}
+            onChange={(e) =>
+              setStatus(e.target.value as StatusVendaApi | 'TODAS')
+            }
+          >
+            <option value="TODAS">Todos</option>
+            <option value="FECHADA">Fechadas</option>
+            <option value="CANCELADA">Canceladas</option>
+            {recolherFiltros ? null : (
               <option value="ABERTA">Abertas</option>
-            </select>
-          </label>
-          <label className="vendas-hist-campo">
-            <span>Canal</span>
-            <select
-              value={tipo}
-              onChange={(e) =>
-                setTipo(e.target.value as TipoVendaApi | 'TODAS')
-              }
-            >
-              <option value="TODAS">Todos</option>
-              {(Object.keys(LABEL_TIPO) as TipoVendaApi[]).map((t) => (
-                <option key={t} value={t}>
-                  {LABEL_TIPO[t]}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label className="vendas-hist-campo">
-            <span>De</span>
-            <input
-              type="date"
-              value={de}
-              onChange={(e) => setDe(e.target.value)}
-            />
-          </label>
-          <label className="vendas-hist-campo">
-            <span>Até</span>
-            <input
-              type="date"
-              value={ate}
-              onChange={(e) => setAte(e.target.value)}
-            />
-          </label>
+            )}
+          </select>
+        </label>
+        <label className="vendas-hist-campo">
+          <span>Canal</span>
+          <select
+            value={tipo}
+            onChange={(e) =>
+              setTipo(e.target.value as TipoVendaApi | 'TODAS')
+            }
+          >
+            <option value="TODAS">Todos</option>
+            {(Object.keys(LABEL_TIPO) as TipoVendaApi[]).map((t) => (
+              <option key={t} value={t}>
+                {LABEL_TIPO[t]}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className="vendas-hist-campo">
+          <span>De</span>
+          <input
+            type="date"
+            value={de}
+            onChange={(e) => setDe(e.target.value)}
+          />
+        </label>
+        <label className="vendas-hist-campo">
+          <span>Até</span>
+          <input
+            type="date"
+            value={ate}
+            onChange={(e) => setAte(e.target.value)}
+          />
+        </label>
+        {recolherFiltros ? null : (
           <button
             type="button"
             className="vendas-btn"
@@ -161,8 +169,25 @@ export default function HistoricoVendas({
           >
             Atualizar
           </button>
-        </div>
+        )}
       </div>
+    </div>
+  )
+
+  return (
+    <div className="vendas-historico">
+      {recolherFiltros ? (
+        <details className="vendas-avancado">
+          <summary>Outro dia, status ou canal</summary>
+          <p className="vendas-avancado-hint">
+            A lista abaixo já é de hoje. Abra aqui para outro período, só
+            canceladas, ou um canal.
+          </p>
+          {filtros}
+        </details>
+      ) : (
+        filtros
+      )}
 
       <div className="vendas-hist-resumo">
         <div>
@@ -182,11 +207,30 @@ export default function HistoricoVendas({
           <strong>{formatarReais(totais.faturado)}</strong>
         </div>
       </div>
+      {recolherFiltros ? (
+        <div className="vendas-hist-legenda-row">
+          <p className="vendas-avancado-hint vendas-hist-legenda">
+            Faturado soma só as fechadas. Cancelada não entra no valor.
+          </p>
+          <button
+            type="button"
+            className="vendas-btn"
+            onClick={onAtualizar}
+            disabled={carregando}
+          >
+            Atualizar
+          </button>
+        </div>
+      ) : null}
 
       {carregando ? (
         <p className="vendas-vazio">Carregando histórico…</p>
       ) : filtradas.length === 0 ? (
-        <p className="vendas-vazio">Nenhuma venda neste filtro.</p>
+        <p className="vendas-vazio">
+          {recolherFiltros
+            ? 'Nada fechado ou cancelado neste período.'
+            : 'Nenhuma venda neste filtro.'}
+        </p>
       ) : (
         <div className="vendas-lista">
           {filtradas.map((v) => (

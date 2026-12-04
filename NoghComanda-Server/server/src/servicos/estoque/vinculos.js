@@ -17,6 +17,24 @@ function erroHttp(status, message) {
   return e
 }
 
+/** Saldo em milésimos → texto do balcão (un / g / kg / ml / L). */
+function formatarSaldoMilesimos(milesimos, unidadeBase = 'UN') {
+  const q = Number(milesimos) || 0
+  const abs = Math.abs(q)
+  const sinal = q < 0 ? '−' : ''
+  const base = String(unidadeBase || 'UN').toUpperCase()
+  if (base === 'G') {
+    if (abs >= 1_000_000) return `${sinal}${(abs / 1_000_000).toLocaleString('pt-BR', { maximumFractionDigits: 3 })} kg`
+    return `${sinal}${Math.round(abs / 1000).toLocaleString('pt-BR')} g`
+  }
+  if (base === 'ML') {
+    if (abs >= 1_000_000) return `${sinal}${(abs / 1_000_000).toLocaleString('pt-BR', { maximumFractionDigits: 3 })} L`
+    return `${sinal}${Math.round(abs / 1000).toLocaleString('pt-BR')} ml`
+  }
+  const uns = abs / 1000
+  return `${sinal}${uns.toLocaleString('pt-BR', { maximumFractionDigits: 3 })} un`
+}
+
 /**
  * Status de estoque de um tamanho do cardápio.
  * @param {number} tamanhoId
@@ -70,6 +88,10 @@ export async function statusEstoqueTamanho(tamanhoId) {
           nome: itemPrincipal.nome,
           tipo: itemPrincipal.tipo,
           saldoAtual: itemPrincipal.saldoAtual,
+          saldoLabel: formatarSaldoMilesimos(
+            itemPrincipal.saldoAtual,
+            itemPrincipal.unidadeBase,
+          ),
           custoMedioAtual: itemPrincipal.custoMedioAtual,
           unidadeBase: itemPrincipal.unidadeBase,
           conversoes: itemPrincipal.conversoes,
@@ -138,6 +160,7 @@ export async function sugerirItensParaVinculo(nomeProduto, { limite = 8 } = {}) 
  * @param {number|null} [p.itemEstoqueId] — se null, cria REVENDA
  * @param {string|null} [p.nome]
  * @param {boolean} [p.substituir] — se já tem ficha, cria nova versão 1:1
+ * @param {number} [p.quantidadeUnidades] — qtd baixada por venda (default 1)
  */
 export async function vincularRevendaAoTamanho(p) {
   const tamanhoId = Number(p.tamanhoId)
@@ -146,6 +169,11 @@ export async function vincularRevendaAoTamanho(p) {
     include: { produto: true },
   })
   if (!tam) throw erroHttp(404, 'Tamanho do cardápio não encontrado')
+
+  const qtdUn = Number(p.quantidadeUnidades)
+  const quantidadeMilesimos = Math.round(
+    (Number.isFinite(qtdUn) && qtdUn > 0 ? qtdUn : 1) * MILESIMOS_POR_UNIDADE,
+  )
 
   const nomeItem = String(
     p.nome || `${tam.produto.nome}${tam.nome && tam.nome !== 'Único' ? ` ${tam.nome}` : ''}`,
@@ -221,7 +249,7 @@ export async function vincularRevendaAoTamanho(p) {
         itens: {
           create: {
             itemEstoqueId: itemId,
-            quantidade: MILESIMOS_POR_UNIDADE,
+            quantidade: quantidadeMilesimos,
             fatorPerdaPct: 0,
           },
         },
@@ -243,7 +271,7 @@ export async function vincularRevendaAoTamanho(p) {
 }
 
 /**
- * Mapa produtoId → status resumido (para selos na lista do catálogo).
+ * Mapa produtoId → status resumido (para selos + saldo real na lista do catálogo).
  */
 export async function statusEstoquePorProdutos(produtoIds = []) {
   const ids = [...new Set(produtoIds.map(Number).filter((n) => n > 0))]
@@ -251,12 +279,14 @@ export async function statusEstoquePorProdutos(produtoIds = []) {
 
   const tamanhos = await prisma.tamanho.findMany({
     where: { produtoId: { in: ids }, status: true },
-    select: { id: true, produtoId: true },
+    select: { id: true, produtoId: true, nome: true },
   })
   const tamanhoIds = tamanhos.map((t) => t.id)
   const fichas = await prisma.fichaTecnica.findMany({
     where: { tamanhoId: { in: tamanhoIds }, ativa: true },
-    include: { itens: { include: { itemEstoque: true } } },
+    include: {
+      itens: { include: { itemEstoque: { include: { conversoes: true } } } },
+    },
   })
   const fichaPorTamanho = new Map(fichas.map((f) => [f.tamanhoId, f]))
 
@@ -270,32 +300,88 @@ export async function statusEstoquePorProdutos(produtoIds = []) {
     }
     let comFicha = 0
     let revenda = 0
+    /** @type {Array<object>} */
+    const porTamanho = []
+
     for (const t of tams) {
       const f = fichaPorTamanho.get(t.id)
-      if (!f) continue
+      if (!f || !f.itens.length) continue
       comFicha += 1
-      if (
+      const ehRev =
         f.itens.length === 1 &&
         f.itens[0].itemEstoque.tipo === 'REVENDA' &&
         f.itens[0].quantidade === MILESIMOS_POR_UNIDADE
-      ) {
-        revenda += 1
+      if (ehRev) revenda += 1
+
+      // * Quantas vendas este tamanho aguenta com o saldo atual
+      let vendasPossiveis = Infinity
+      let itemRef = f.itens[0].itemEstoque
+      for (const linha of f.itens) {
+        const precisa = Number(linha.quantidade) || 0
+        if (precisa <= 0) continue
+        const saldo = Number(linha.itemEstoque.saldoAtual) || 0
+        const cabem = Math.floor(saldo / precisa)
+        if (cabem < vendasPossiveis) {
+          vendasPossiveis = cabem
+          itemRef = linha.itemEstoque
+        }
+      }
+      if (!Number.isFinite(vendasPossiveis)) vendasPossiveis = 0
+
+      const saldoItem = Number(itemRef?.saldoAtual) || 0
+      const unBase = itemRef?.unidadeBase || 'UN'
+      porTamanho.push({
+        tamanhoId: t.id,
+        tamanhoNome: t.nome || 'Único',
+        itemNome: itemRef?.nome || null,
+        saldoMilesimos: saldoItem,
+        saldoLabel: formatarSaldoMilesimos(saldoItem, unBase),
+        vendasPossiveis,
+        vendasLabel: `${vendasPossiveis.toLocaleString('pt-BR')} un`,
+      })
+    }
+
+    // * Resumo do produto: menor estoque entre tamanhos (gargalo)
+    let saldoLabel = null
+    let vendasLabel = null
+    if (porTamanho.length === 1) {
+      saldoLabel = porTamanho[0].saldoLabel
+      vendasLabel = porTamanho[0].vendasLabel
+    } else if (porTamanho.length > 1) {
+      const minVendas = Math.min(...porTamanho.map((p) => p.vendasPossiveis))
+      vendasLabel = `${minVendas.toLocaleString('pt-BR')} un`
+      // * Se todos apontam pro mesmo item, mostra saldo real do item
+      const nomes = new Set(porTamanho.map((p) => p.itemNome).filter(Boolean))
+      if (nomes.size === 1) {
+        saldoLabel = porTamanho[0].saldoLabel
+      } else {
+        saldoLabel = porTamanho
+          .map((p) => `${p.tamanhoNome}: ${p.saldoLabel}`)
+          .join(' · ')
       }
     }
+
+    const base = {
+      temFicha: comFicha > 0,
+      saldoLabel,
+      vendasLabel,
+      porTamanho,
+    }
+
     if (comFicha === 0) {
-      out[pid] = { selo: 'sem_ficha', label: 'sem ficha', temFicha: false }
+      out[pid] = { ...base, selo: 'sem_ficha', label: 'sem ficha', temFicha: false }
     } else if (comFicha < tams.length) {
       out[pid] = {
+        ...base,
         selo: 'parcial',
         label: 'ficha parcial',
-        temFicha: true,
         comFicha,
         totalTamanhos: tams.length,
       }
     } else if (revenda === tams.length) {
-      out[pid] = { selo: 'estoque_ok', label: 'estoque ok', temFicha: true }
+      out[pid] = { ...base, selo: 'estoque_ok', label: 'estoque ok' }
     } else {
-      out[pid] = { selo: 'com_ficha', label: 'com ficha', temFicha: true }
+      out[pid] = { ...base, selo: 'com_ficha', label: 'com ficha' }
     }
   }
   return out

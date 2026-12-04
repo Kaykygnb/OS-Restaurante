@@ -194,7 +194,8 @@
 
 .badge-sem-ficha,
 .badge-estoque-ok,
-.badge-com-ficha {
+.badge-com-ficha,
+.badge-saldo-estoque {
   display: inline-flex;
   align-items: center;
   padding: 0.1rem 0.45rem;
@@ -218,6 +219,12 @@
 .badge-com-ficha {
   background: #1a2833;
   color: #90caf9;
+}
+
+.badge-saldo-estoque {
+  background: #243238;
+  color: #e8eef0;
+  text-transform: none;
 }
 
 .badge-combo,

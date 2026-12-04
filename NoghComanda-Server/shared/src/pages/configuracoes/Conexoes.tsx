@@ -176,6 +176,13 @@ export default function Conexoes() {
             )}
           </div>
 
+          <details className="cx-avancado">
+            <summary>Porta, IPs e este computador</summary>
+            <p className="cx-hint">
+              Só mexa aqui se o celular ou o app do operador não achar a casa.
+              Trocar a porta reconecta todo mundo.
+            </p>
+
           <div className="cx-bloco">
             <h3 className="cx-titulo">Este computador</h3>
             <dl className="cx-dl">
@@ -254,6 +261,7 @@ export default function Conexoes() {
               </button>
             </div>
           </form>
+          </details>
         </>
       ) : null}
     </section>

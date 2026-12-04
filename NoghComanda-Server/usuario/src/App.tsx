@@ -27,13 +27,13 @@ import '@shared/pages/LoginConta.css'
 type ItemMenuOps = ItemMenu & { perm?: string }
 
 const ITENS: ItemMenuOps[] = [
-  { id: 'home', label: 'Início', icon: '⌂', perm: 'app.inicio' },
-  { id: 'pdv', label: 'PDV', icon: '▦', perm: 'app.pdv' },
-  { id: 'vendas', label: 'Vendas', icon: '◈', perm: 'app.vendas' },
-  { id: 'caixas', label: 'Caixas', icon: '▣', perm: 'app.caixa' },
-  { id: 'cardapio', label: 'Catálogo', icon: '☰', perm: 'app.catalogo' },
-  { id: 'usuarios', label: 'Usuários', icon: '♟', perm: 'usuarios.ver' },
-  { id: 'perfil', label: 'Meu perfil', icon: '☺' },
+  { id: 'home', label: 'Início', icon: '⌂', perm: 'app.inicio', grupo: 'Hoje' },
+  { id: 'pdv', label: 'PDV', icon: '▦', perm: 'app.pdv', grupo: 'Hoje' },
+  { id: 'vendas', label: 'Vendas', icon: '◈', perm: 'app.vendas', grupo: 'Hoje' },
+  { id: 'caixas', label: 'Caixas', icon: '▣', perm: 'app.caixa', grupo: 'Hoje' },
+  { id: 'cardapio', label: 'Cardápio', icon: '☰', perm: 'app.catalogo', grupo: 'Casa' },
+  { id: 'usuarios', label: 'Equipe', icon: '♟', perm: 'usuarios.ver', grupo: 'Casa' },
+  { id: 'perfil', label: 'Meu perfil', icon: '☺', grupo: 'Casa' },
 ]
 
 async function sincronizarTurno(usuarioId: number) {
