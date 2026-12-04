@@ -20,6 +20,8 @@ import {
   listarAlertas,
   marcarAlertaLido,
   sugestaoCompras,
+  resumoPainel,
+  controlarEstoqueRevenda,
 } from '../servicos/estoque/crud.js'
 import {
   entrada,
@@ -30,7 +32,11 @@ import {
   recalcularSaldos,
 } from '../servicos/estoque/estoqueService.js'
 import { importarXml, confirmarNfe } from '../servicos/estoque/nfeEntrada.js'
-import { centavosParaMicroPorUnidade } from '../servicos/estoque/numeros.js'
+import {
+  centavosParaMicroPorUnidade,
+  custoTotalCentavos,
+} from '../servicos/estoque/numeros.js'
+import { ehConta, usuarioPode } from '../middlewares/auth.js'
 
 const router = Router()
 
@@ -41,6 +47,21 @@ function asyncHandler(fn) {
 // * Leitura: conta ou estoque.ver
 const podeVer = exigirPermissao('estoque.ver')
 const podeEditar = exigirPermissao('estoque.editar')
+/** Cozinha pode lançar perda (com teto); gerente usa estoque.editar. */
+const podePerda = exigirPermissao('estoque.perda', 'estoque.editar')
+
+/** Limite padrão de perda da cozinha sem aprovação (R$ 50,00). */
+const LIMITE_PERDA_COZINHA_CENTAVOS = Number(
+  process.env.ESTOQUE_LIMITE_PERDA_CENTAVOS || 5000,
+)
+
+router.get(
+  '/painel',
+  podeVer,
+  asyncHandler(async (_req, res) => {
+    res.json(await resumoPainel())
+  }),
+)
 
 router.get(
   '/itens',
@@ -64,7 +85,17 @@ router.post(
   '/itens',
   podeEditar,
   asyncHandler(async (req, res) => {
-    res.status(201).json(await criarItem(req.body || {}))
+    const usuarioId =
+      req.auth?.papel === 'usuario' ? req.auth.id : null
+    res.status(201).json(await criarItem(req.body || {}, usuarioId))
+  }),
+)
+
+router.post(
+  '/controlar-revenda',
+  podeEditar,
+  asyncHandler(async (req, res) => {
+    res.status(201).json(await controlarEstoqueRevenda(req.body || {}))
   }),
 )
 
@@ -126,18 +157,96 @@ router.post(
 
 router.post(
   '/perdas',
-  podeEditar,
+  podePerda,
   asyncHandler(async (req, res) => {
     const body = req.body || {}
+    const itemId = Number(body.itemId)
+    const qtd = Math.abs(Number(body.quantidadeMilesimos))
+    const motivo = body.motivo
+    const item = await prisma.itemEstoque.findUnique({ where: { id: itemId } })
+    if (!item) return res.status(404).json({ erro: 'Item não encontrado' })
+
+    const valorCentavos = custoTotalCentavos(qtd, item.custoMedioAtual)
+    const ehGerente = ehConta(req) || usuarioPode(req, 'estoque.editar')
+    const usuarioId =
+      req.auth?.papel === 'usuario' ? req.auth.id : null
+
+    // * Cozinha acima do limite → pendente (não mexe estoque ainda)
+    if (!ehGerente && valorCentavos > LIMITE_PERDA_COZINHA_CENTAVOS) {
+      const pendente = await prisma.estoquePerdaPendente.create({
+        data: {
+          itemId,
+          quantidadeMilesimos: qtd,
+          valorCentavos,
+          motivo: String(motivo || '').trim(),
+          solicitadoPorId: usuarioId,
+          status: 'PENDENTE',
+        },
+      })
+      return res.status(202).json({
+        pendente: true,
+        perda: pendente,
+        mensagem: `Perda de ${(valorCentavos / 100).toFixed(2)} acima do limite — aguardando aprovação do gerente`,
+      })
+    }
+
     const result = await prisma.$transaction((tx) =>
       registrarPerda(tx, {
-        itemId: Number(body.itemId),
-        quantidadeMilesimos: Number(body.quantidadeMilesimos),
-        motivo: body.motivo,
-        usuarioId: req.auth?.papel === 'usuario' ? req.auth.id : null,
+        itemId,
+        quantidadeMilesimos: qtd,
+        motivo,
+        usuarioId,
       }),
     )
-    res.status(201).json(result)
+    res.status(201).json({ pendente: false, ...result, valorCentavos })
+  }),
+)
+
+router.get(
+  '/perdas-pendentes',
+  podeEditar,
+  asyncHandler(async (_req, res) => {
+    res.json(
+      await prisma.estoquePerdaPendente.findMany({
+        where: { status: 'PENDENTE' },
+        include: { item: true },
+        orderBy: { criadoEm: 'desc' },
+      }),
+    )
+  }),
+)
+
+router.post(
+  '/perdas-pendentes/:id/aprovar',
+  podeEditar,
+  asyncHandler(async (req, res) => {
+    const id = Number(req.params.id)
+    const pend = await prisma.estoquePerdaPendente.findUnique({
+      where: { id },
+    })
+    if (!pend || pend.status !== 'PENDENTE') {
+      return res.status(404).json({ erro: 'Perda pendente não encontrada' })
+    }
+    const usuarioId =
+      req.auth?.papel === 'usuario' ? req.auth.id : null
+    await prisma.$transaction(async (tx) => {
+      await registrarPerda(tx, {
+        itemId: pend.itemId,
+        quantidadeMilesimos: pend.quantidadeMilesimos,
+        motivo: pend.motivo,
+        usuarioId,
+        origemId: pend.id,
+      })
+      await tx.estoquePerdaPendente.update({
+        where: { id },
+        data: {
+          status: 'APROVADA',
+          aprovadoPorId: usuarioId,
+          resolvidoEm: new Date(),
+        },
+      })
+    })
+    res.json({ ok: true })
   }),
 )
 

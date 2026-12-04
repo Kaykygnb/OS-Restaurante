@@ -958,6 +958,10 @@ model itemEstoque {
   /// * Limite em milésimos da unidade base (ex.: 5000 = 5 un).
   estoqueMinimo Int     @default(0)
   ativo         Boolean @default(true)
+  /// * Categoria livre (ex.: Laticínios) — lista editável na UI.
+  categoria     String?
+  /// * EAN principal (vários códigos: fase 2). Único entre ativos na app.
+  ean           String?
 
   /// * Cache: verdade está no livro-razão (`estoqueMovimento`).
   saldoAtual         Int @default(0)
@@ -973,6 +977,24 @@ model itemEstoque {
   inventarioItens inventarioItem[]
   vinculosFornecedor fornecedorItemVinculo[]
   alertas      estoqueAlerta[]
+  perdasPendentes estoquePerdaPendente[]
+}
+
+/// Perda da cozinha acima do limite → aguarda gerente.
+model estoquePerdaPendente {
+  id Int @id @default(autoincrement())
+
+  itemId Int
+  item   itemEstoque @relation(fields: [itemId], references: [id])
+
+  quantidadeMilesimos Int
+  valorCentavos       Int
+  motivo              String
+  status              String   @default("PENDENTE") /// PENDENTE|APROVADA|RECUSADA
+  solicitadoPorId     Int?
+  aprovadoPorId       Int?
+  criadoEm            DateTime @default(now())
+  resolvidoEm         DateTime?
 }
 
 /// Unidade de compra/conversão (ex.: fardo = 12 un = 12000 milésimos).

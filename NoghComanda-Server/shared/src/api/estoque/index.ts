@@ -7,6 +7,8 @@ export type ItemEstoqueApi = {
   unidadeBase: 'G' | 'ML' | 'UN'
   estoqueMinimo: number
   ativo: boolean
+  categoria?: string | null
+  ean?: string | null
   saldoAtual: number
   custoMedioAtual: number
   conversoes?: Array<{ id: number; nome: string; fator: number }>
@@ -21,28 +23,54 @@ export type EstoqueAlertaApi = {
   item?: { id: number; nome: string }
 }
 
+export type PainelEstoqueApi = {
+  abaixoMinimo: number
+  saldoNegativo: number
+  valorParadoCentavos: number
+  perdasSemanaCentavos: number
+  perdasPendentes: number
+  semCusto: number
+}
+
+export type FichaItemApi = {
+  itemEstoqueId: number
+  quantidade: number
+  fatorPerdaPct?: number
+  itemEstoque?: ItemEstoqueApi
+}
+
+export type FichaApi = {
+  id: number
+  versao: number
+  ativa: boolean
+  tamanhoId?: number | null
+  tamanhoExtraId?: number | null
+  preparoItemId?: number | null
+  itens: FichaItemApi[]
+}
+
+export function painelEstoque() {
+  return api<PainelEstoqueApi>('/estoque/painel')
+}
+
 export function listarItensEstoque(params?: {
   tipo?: string
   busca?: string
+  ativo?: string
 }) {
   const q = new URLSearchParams()
   if (params?.tipo) q.set('tipo', params.tipo)
   if (params?.busca) q.set('busca', params.busca)
+  if (params?.ativo != null) q.set('ativo', params.ativo)
   const s = q.toString()
   return api<ItemEstoqueApi[]>(`/estoque/itens${s ? `?${s}` : ''}`)
 }
 
-export function criarItemEstoque(body: {
-  nome: string
-  tipo: string
-  unidadeBase: string
-  estoqueMinimo?: number
-  custoMedioAtual?: number
-}) {
-  return api<ItemEstoqueApi>('/estoque/itens', {
-    method: 'POST',
-    body: JSON.stringify(body),
-  })
+export function criarItemEstoque(body: Record<string, unknown>) {
+  return api<{ item: ItemEstoqueApi; avisoSemCusto?: boolean }>(
+    '/estoque/itens',
+    { method: 'POST', body: JSON.stringify(body) },
+  )
 }
 
 export function entradaManual(body: {
@@ -63,7 +91,11 @@ export function registrarPerdaApi(body: {
   quantidadeMilesimos: number
   motivo: string
 }) {
-  return api('/estoque/perdas', {
+  return api<{
+    pendente?: boolean
+    mensagem?: string
+    valorCentavos?: number
+  }>('/estoque/perdas', {
     method: 'POST',
     body: JSON.stringify(body),
   })
@@ -74,7 +106,15 @@ export function listarAlertasEstoque() {
 }
 
 export function comprasSugeridas() {
-  return api<ItemEstoqueApi[]>('/estoque/compras-sugeridas')
+  return api<
+    Array<
+      ItemEstoqueApi & {
+        faltaMilesimos: number
+        sugeridoCompra: number
+        unidadeCompra: string
+      }
+    >
+  >('/estoque/compras-sugeridas')
 }
 
 export function salvarFichaApi(body: {
@@ -87,7 +127,34 @@ export function salvarFichaApi(body: {
     fatorPerdaPct?: number
   }>
 }) {
-  return api('/estoque/fichas', {
+  return api<FichaApi>('/estoque/fichas', {
+    method: 'POST',
+    body: JSON.stringify(body),
+  })
+}
+
+export function listarFichasApi(params: {
+  tamanhoId?: number
+  tamanhoExtraId?: number
+  preparoItemId?: number
+  ativas?: boolean
+}) {
+  const q = new URLSearchParams()
+  if (params.tamanhoId) q.set('tamanhoId', String(params.tamanhoId))
+  if (params.tamanhoExtraId)
+    q.set('tamanhoExtraId', String(params.tamanhoExtraId))
+  if (params.preparoItemId)
+    q.set('preparoItemId', String(params.preparoItemId))
+  if (params.ativas) q.set('ativas', '1')
+  return api<FichaApi[]>(`/estoque/fichas?${q}`)
+}
+
+export function controlarRevendaApi(body: {
+  tamanhoId: number
+  itemEstoqueId?: number
+  nome?: string
+}) {
+  return api('/estoque/controlar-revenda', {
     method: 'POST',
     body: JSON.stringify(body),
   })

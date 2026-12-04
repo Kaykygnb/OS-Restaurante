@@ -137,3 +137,140 @@
   padding: 0.75rem;
   font-size: 0.78rem;
 }
+
+.estoque-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 0.65rem;
+  margin-bottom: 1rem;
+}
+
+.estoque-card {
+  text-align: left;
+  background: #152024;
+  border: 1px solid #243238;
+  border-radius: 10px;
+  padding: 0.85rem;
+  color: inherit;
+  cursor: pointer;
+  display: grid;
+  gap: 0.25rem;
+}
+
+.estoque-card strong {
+  font-size: 1.35rem;
+}
+
+.estoque-card span {
+  color: #8aa0a8;
+  font-size: 0.8rem;
+}
+
+.estoque-card.alerta {
+  border-color: #8a3a2a;
+  background: #241814;
+}
+
+.estoque-acoes {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 0.55rem;
+}
+
+.estoque-acao {
+  min-height: 3rem;
+  border: 1px solid #2a3a40;
+  background: #1a262b;
+  color: #e8eef0;
+  border-radius: 10px;
+  font-weight: 600;
+  cursor: pointer;
+  padding: 0.65rem;
+}
+
+.estoque-acao.primaria {
+  background: #2f7a6c;
+  border-color: #2f7a6c;
+}
+
+.estoque-busca {
+  width: 100%;
+  box-sizing: border-box;
+  margin-bottom: 0.75rem;
+  background: #0f1719;
+  border: 1px solid #2a3a40;
+  color: #e8eef0;
+  border-radius: 8px;
+  padding: 0.65rem 0.8rem;
+  font: inherit;
+}
+
+.estoque-tabela tr.sit-baixo td,
+.estoque-tabela tr.sit-negativo td {
+  color: #ffb4a2;
+}
+
+.estoque-tabela tr.sit-perto td {
+  color: #ffe082;
+}
+
+.estoque-tabela td small {
+  display: block;
+  color: #8aa0a8;
+  font-size: 0.75rem;
+}
+
+.estoque-dica {
+  margin: 0;
+  color: #8aa0a8;
+  font-size: 0.88rem;
+}
+
+.estoque-check {
+  display: flex !important;
+  align-items: center;
+  gap: 0.5rem;
+  color: #c5d4da !important;
+}
+
+.estoque-motivos {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.45rem;
+}
+
+.estoque-motivos button {
+  min-height: 2.75rem;
+  border: 1px solid #2a3a40;
+  background: #152024;
+  color: #e8eef0;
+  border-radius: 8px;
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.estoque-motivos button.ativa {
+  background: #5c3d1e;
+  border-color: #c47a3a;
+}
+
+.estoque-qtd-grande {
+  font-size: 1.4rem !important;
+  padding: 0.75rem !important;
+}
+
+.estoque-preview {
+  margin: 0;
+  padding: 0.65rem 0.8rem;
+  background: #1a262b;
+  border-radius: 8px;
+}
+
+@media (max-width: 640px) {
+  .estoque {
+    padding: 0.85rem;
+  }
+  .estoque-motivos {
+    grid-template-columns: 1fr;
+  }
+}

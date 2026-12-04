@@ -1,4 +1,6 @@
-import type { RefObject } from 'react'
+import { useState, type RefObject } from 'react'
+import { controlarRevendaApi } from '../../../api/estoque'
+import FichaTecnicaEditor from '../../estoque/FichaTecnicaEditor'
 import CampoFoto from './CampoFoto'
 import ComboComposicaoForm, {
   type OpcaoTamanhoCombo,
@@ -14,6 +16,7 @@ import type {
   ModoProduto,
   TamanhoForm,
 } from '../tipos'
+import { parsePreco } from '../preco'
 
 type Props = {
   modal: ModalProdutoState
@@ -89,6 +92,37 @@ export default function ModalProduto({
   onFiscalToggle,
 }: Props) {
   const ehCombo = modal.tipo === 'combo'
+  const [abaInterna, setAbaInterna] = useState<'dados' | 'ficha'>('dados')
+  const [tamanhoFichaIdx, setTamanhoFichaIdx] = useState(0)
+  const [msgEstoque, setMsgEstoque] = useState('')
+  const [busyEstoque, setBusyEstoque] = useState(false)
+
+  const tamanhoFicha = tamanhos[tamanhoFichaIdx]
+  const tamanhoApiId = Number(tamanhoFicha?.id)
+  const podeFicha =
+    modal.modo === 'editar' &&
+    Number.isFinite(tamanhoApiId) &&
+    tamanhoApiId > 0
+
+  async function controlarEstoqueRevenda() {
+    if (!podeFicha || !tamanhoFicha) return
+    setBusyEstoque(true)
+    setMsgEstoque('')
+    try {
+      await controlarRevendaApi({
+        tamanhoId: tamanhoApiId,
+        nome: nome || tamanhoFicha.nome,
+      })
+      setMsgEstoque(
+        'Estoque ligado: item de revenda + ficha 1 un criados. Ajuste na aba Ficha técnica se precisar.',
+      )
+      setAbaInterna('ficha')
+    } catch (e) {
+      setMsgEstoque(e instanceof Error ? e.message : 'Falha ao ligar estoque')
+    } finally {
+      setBusyEstoque(false)
+    }
+  }
 
   return (
     <div
@@ -132,6 +166,66 @@ export default function ModalProduto({
           </p>
         ) : null}
 
+        {podeFicha && !ehCombo ? (
+          <div className="modal-subabas" style={{ display: 'flex', gap: 8, marginBottom: 12 }}>
+            <button
+              type="button"
+              className={`btn ${abaInterna === 'dados' ? 'btn-pri' : ''}`}
+              onClick={() => setAbaInterna('dados')}
+            >
+              Dados
+            </button>
+            <button
+              type="button"
+              className={`btn ${abaInterna === 'ficha' ? 'btn-pri' : ''}`}
+              onClick={() => setAbaInterna('ficha')}
+            >
+              Ficha técnica
+            </button>
+          </div>
+        ) : null}
+
+        {abaInterna === 'ficha' && podeFicha && !ehCombo ? (
+          <>
+            {tamanhos.length > 1 ? (
+              <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginBottom: 8 }}>
+                {tamanhos.map((t, i) => (
+                  <button
+                    key={t.id}
+                    type="button"
+                    className={`btn ${i === tamanhoFichaIdx ? 'btn-pri' : ''}`}
+                    onClick={() => setTamanhoFichaIdx(i)}
+                  >
+                    {t.nome || `Tamanho ${i + 1}`}
+                  </button>
+                ))}
+              </div>
+            ) : null}
+            {modo === 'pronto' ? (
+              <button
+                type="button"
+                className="btn"
+                disabled={busyEstoque}
+                onClick={() => void controlarEstoqueRevenda()}
+                style={{ marginBottom: 8 }}
+              >
+                {busyEstoque
+                  ? 'Ligando…'
+                  : 'Controlar estoque (criar item revenda 1:1)'}
+              </button>
+            ) : null}
+            {msgEstoque ? <p className="modal-hint">{msgEstoque}</p> : null}
+            <FichaTecnicaEditor
+              tamanhoId={tamanhoApiId}
+              precoVendaCentavos={
+                parsePreco(tamanhoFicha?.precoTexto || '0') || 0
+              }
+            />
+          </>
+        ) : null}
+
+        {abaInterna === 'dados' ? (
+          <>
         <CampoFoto
           label={ehCombo ? 'Foto do combo' : 'Foto do produto'}
           fotoUrl={fotoUrl}
@@ -261,6 +355,8 @@ export default function ModalProduto({
             </button>
           ) : null}
         </footer>
+          </>
+        ) : null}
       </form>
     </div>
   )

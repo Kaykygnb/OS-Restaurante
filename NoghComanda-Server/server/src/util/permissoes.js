@@ -89,8 +89,19 @@ export const GRUPOS_PERMISSOES = [
     id: 'estoque',
     titulo: 'Estoque',
     itens: [
-      { chave: 'estoque.ver', label: 'Visualizar estoque / alertas' },
-      { chave: 'estoque.editar', label: 'Entradas, perdas, fichas, inventário' },
+      { chave: 'estoque.ver', label: 'Consultar saldo / painel' },
+      {
+        chave: 'estoque.perda',
+        label: 'Lançar perda (cozinha — até o limite em R$)',
+      },
+      {
+        chave: 'estoque.contar',
+        label: 'Fazer contagem de inventário',
+      },
+      {
+        chave: 'estoque.editar',
+        label: 'Gerente: cadastro, entrada, fichas, fechar inventário, custos',
+      },
     ],
   },
 ];
