@@ -1,0 +1,7 @@
+{
+  "name": "noghcomanda-shared",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "description": "Código compartilhado entre administrativo e usuario"
+}

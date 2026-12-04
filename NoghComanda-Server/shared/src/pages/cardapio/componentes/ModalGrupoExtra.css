@@ -1,0 +1,44 @@
+.fld-check-grupo {
+  margin: 0;
+  padding: 14px;
+  border: 1px solid var(--cat-border);
+  border-radius: var(--cat-radius-md);
+  background: var(--cat-surface-alt);
+  display: grid;
+  gap: 10px;
+}
+
+.fld-check-grupo legend {
+  padding: 0 6px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--cat-ink-secondary);
+}
+
+.check-lista {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+  gap: 8px;
+}
+
+.check-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 6px;
+  border-radius: 6px;
+  font-size: 13px;
+  color: var(--cat-ink);
+  cursor: pointer;
+  transition: background-color 120ms ease;
+}
+
+.check-item:hover {
+  background: var(--cat-surface-hover);
+}
+
+.check-item input {
+  width: 15px;
+  height: 15px;
+  accent-color: var(--cat-accent);
+}

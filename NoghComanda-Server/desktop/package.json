@@ -1,0 +1,81 @@
+{
+  "name": "noghcomanda-server-desktop",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Nogh Comanda Server — app Electron (API + painéis)",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "dev": "electron .",
+    "pack": "electron-builder --dir",
+    "dist": "electron-builder --win"
+  },
+  "devDependencies": {
+    "electron": "^35.7.5",
+    "electron-builder": "^26.0.12"
+  },
+  "build": {
+    "appId": "br.noghcomanda.server",
+    "productName": "Nogh Comanda Server",
+    "copyright": "Nogh Comanda",
+    "directories": {
+      "output": "dist-installer",
+      "buildResources": "assets"
+    },
+    "files": [
+      "main.js",
+      "preload.js",
+      "config.html",
+      "config.css",
+      "config.js",
+      "assets/**"
+    ],
+    "extraResources": [
+      {
+        "from": "../server",
+        "to": "api",
+        "filter": [
+          "**/*",
+          "!**/*.log",
+          "!**/nodemon/**",
+          "!**/nodemon*"
+        ]
+      },
+      {
+        "from": "../administrativo/dist",
+        "to": "admin-dist"
+      },
+      {
+        "from": "../usuario/dist",
+        "to": "usuario-dist"
+      }
+    ],
+    "asar": true,
+    "asarUnpack": [
+      "**/node_modules/@prisma/**",
+      "**/node_modules/.prisma/**"
+    ],
+    "win": {
+      "icon": "assets/icon.ico",
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ]
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "shortcutName": "Nogh Comanda Server"
+    }
+  },
+  "allowScripts": {
+    "electron-builder@26.0.12": true,
+    "electron@35.7.5": true,
+    "electron-winstaller@5.4.0": true
+  }
+}

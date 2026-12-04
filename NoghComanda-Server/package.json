@@ -1,0 +1,34 @@
+{
+  "name": "noghcomanda-server",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Nogh Comanda Server — API + administrativo + usuario",
+  "workspaces": [
+    "server",
+    "shared",
+    "administrativo",
+    "usuario"
+  ],
+  "scripts": {
+    "dev": "concurrently -n api,admin,usuario -c blue,green,magenta \"npm run dev -w noghcomanda-server-api\" \"npm run dev -w noghcomanda-administrativo\" \"npm run dev -w noghcomanda-usuario\"",
+    "dev:api": "npm run dev -w noghcomanda-server-api",
+    "dev:admin": "npm run dev -w noghcomanda-administrativo",
+    "dev:usuario": "npm run dev -w noghcomanda-usuario",
+    "build": "npm run build -w noghcomanda-administrativo && npm run build -w noghcomanda-usuario",
+    "start": "npm run start -w noghcomanda-server-api",
+    "start:prod": "npm run build && npm run start",
+    "desktop": "npm start --prefix desktop",
+    "desktop:dev": "npm run build && npm start --prefix desktop",
+    "dist:desktop": "npm run build && npm run dist --prefix desktop",
+    "prisma:generate": "npm run prisma:generate -w noghcomanda-server-api",
+    "prisma:migrate": "npm run prisma:migrate -w noghcomanda-server-api"
+  },
+  "devDependencies": {
+    "concurrently": "^9.2.1"
+  },
+  "allowScripts": {
+    "prisma": true,
+    "@prisma/client": true,
+    "@prisma/engines": true
+  }
+}

@@ -1,0 +1,404 @@
+﻿.config-page {
+  width: min(1040px, 100%);
+  margin: 0 auto;
+  padding: 28px 20px calc(56px + env(safe-area-inset-bottom, 0px));
+  text-align: left;
+  color: #1f2937;
+  box-sizing: border-box;
+}
+
+.config-page *,
+.config-page *::before,
+.config-page *::after {
+  box-sizing: border-box;
+}
+
+.config-topo {
+  margin-bottom: 20px;
+}
+
+.config-topo h1 {
+  margin: 0 0 6px !important;
+  font-size: 24px !important;
+  letter-spacing: -0.025em !important;
+  color: #111827 !important;
+  font-weight: 650 !important;
+}
+
+.config-topo p {
+  margin: 0;
+  color: #6b7280;
+  font-size: 14px;
+  line-height: 1.45;
+  max-width: 48ch;
+}
+
+.config-abas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin: 0 0 24px;
+  padding: 4px;
+  border: 1px solid #e5e7eb;
+  border-radius: 10px;
+  background: #f9fafb;
+  width: fit-content;
+  max-width: 100%;
+}
+
+.config-abas button {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  color: #6b7280;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  padding: 8px 14px;
+  border-radius: 7px;
+  cursor: pointer;
+  white-space: nowrap;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.config-abas button.ativa {
+  background: #fff;
+  color: #111827;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06);
+}
+
+.config-page .btn {
+  appearance: none;
+  border: 1px solid #d1d5db;
+  background: #fff;
+  color: #111827;
+  border-radius: 8px;
+  padding: 8px 12px;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.config-page .btn:hover {
+  background: #f9fafb;
+  border-color: #9ca3af;
+}
+
+.config-page .btn-pri {
+  background: #111827;
+  border-color: #111827;
+  color: #fff;
+}
+
+.config-page .btn-pri:hover {
+  background: #000;
+}
+
+.config-page .btn:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.config-page .btn-perigo {
+  background: #b91c1c;
+  border-color: #b91c1c;
+  color: #fff;
+}
+
+.config-page .btn-pausa.ativo {
+  border-color: #f59e0b;
+  color: #92400e;
+  background: #fffbeb;
+}
+
+.cfg-secao-cab {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 16px;
+}
+
+.cfg-secao-cab h2 {
+  margin: 0 0 4px;
+  font-size: 18px;
+  color: #111827;
+}
+
+.cfg-secao-cab p {
+  margin: 0;
+  font-size: 13px;
+  color: #6b7280;
+}
+
+.cfg-vazio {
+  border: 1px dashed #d1d5db;
+  border-radius: 12px;
+  padding: 40px 24px;
+  text-align: center;
+  background: #fafafa;
+}
+
+.cfg-vazio h3 {
+  margin: 0 0 8px;
+  font-size: 16px;
+}
+
+.cfg-vazio p {
+  margin: 0 0 16px;
+  color: #6b7280;
+  font-size: 14px;
+}
+
+.cfg-banner {
+  margin: 0 0 12px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+.cfg-banner.erro {
+  color: #b91c1c;
+  background: #fef2f2;
+  border: 1px solid #fecaca;
+}
+
+.cfg-banner.aviso {
+  color: #92400e;
+  background: #fffbeb;
+  border: 1px solid #fcd34d;
+}
+
+.cfg-banner.ok {
+  color: #166534;
+  background: #f0fdf4;
+  border: 1px solid #bbf7d0;
+}
+
+.cfg-grid-2 {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.cfg-checks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+}
+
+.config-page .modal-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  background: rgba(17, 24, 39, 0.45);
+  backdrop-filter: blur(2px);
+  display: grid;
+  place-items: center;
+  padding: 16px;
+}
+
+.config-page .modal-painel {
+  width: min(480px, 100%);
+  max-height: min(90vh, 760px);
+  max-height: min(90dvh, 760px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  background: #fff;
+  border-radius: 14px;
+  padding: 18px;
+  display: grid;
+  gap: 12px;
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.18);
+}
+
+.config-page .modal-cab {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.config-page .modal-cab h2 {
+  margin: 0;
+  font-size: 17px;
+}
+
+.config-page .fld {
+  display: grid;
+  gap: 6px;
+}
+
+.config-page .fld > span {
+  font-size: 12px;
+  font-weight: 600;
+  color: #4b5563;
+}
+
+.config-page .fld input,
+.config-page .fld textarea,
+.config-page .fld select {
+  width: 100%;
+  box-sizing: border-box;
+  border: 1px solid #d1d5db;
+  border-radius: 8px;
+  padding: 9px 10px;
+  font: inherit;
+  font-size: 14px;
+  color: #111827;
+  background: #fff;
+}
+
+.config-page .fld textarea {
+  resize: vertical;
+  min-height: 64px;
+}
+
+.config-page .fld input:focus,
+.config-page .fld textarea:focus,
+.config-page .fld select:focus {
+  outline: 2px solid #111827;
+  outline-offset: 1px;
+}
+
+.config-page .modal-acoes {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.config-page .modal-erro {
+  margin: 0;
+  color: #b91c1c;
+  background: #fef2f2;
+  border: 1px solid #fecaca;
+  border-radius: 8px;
+  padding: 8px 10px;
+  font-size: 13px;
+}
+
+.config-page .modal-hint {
+  margin: 0;
+  font-size: 13px;
+  color: #6b7280;
+}
+
+.config-page .modal-confirm-msg {
+  margin: 0;
+  font-size: 14px;
+  color: #374151;
+  line-height: 1.45;
+}
+
+.config-page .check-lista {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+  gap: 8px;
+}
+
+.config-page .check-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: #374151;
+  cursor: pointer;
+  min-height: 32px;
+}
+
+.config-page .check-item input {
+  width: 18px;
+  height: 18px;
+  flex: 0 0 auto;
+  accent-color: #111827;
+}
+
+@media (max-width: 900px) {
+  .config-page
+    input:not([type='checkbox']):not([type='radio']):not([type='file']),
+  .config-page textarea,
+  .config-page select {
+    font-size: 16px;
+    min-height: 44px;
+  }
+
+  .config-page .btn {
+    min-height: 44px;
+    padding: 10px 14px;
+  }
+}
+
+@media (max-width: 720px) {
+  .config-page {
+    padding: 16px
+      calc(14px + env(safe-area-inset-right, 0px))
+      calc(48px + env(safe-area-inset-bottom, 0px))
+      calc(14px + env(safe-area-inset-left, 0px));
+  }
+
+  .config-topo {
+    margin-bottom: 14px;
+  }
+
+  .config-topo h1 {
+    font-size: 21px !important;
+  }
+
+  .config-abas {
+    width: 100%;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+    margin-bottom: 18px;
+  }
+
+  .config-abas::-webkit-scrollbar {
+    display: none;
+  }
+
+  .config-abas button {
+    flex: 0 0 auto;
+    min-height: 38px;
+    padding: 8px 13px;
+  }
+
+  .cfg-grid-2 {
+    grid-template-columns: 1fr;
+  }
+
+  .cfg-secao-cab {
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .cfg-secao-cab > .btn {
+    width: 100%;
+  }
+
+  .config-page .modal-overlay {
+    align-items: end;
+    justify-items: stretch;
+    padding: 0;
+  }
+
+  .config-page .modal-painel {
+    width: 100%;
+    max-height: min(92vh, 880px);
+    max-height: min(92dvh, 880px);
+    border-radius: 16px 16px 0 0;
+    padding: 18px 16px calc(18px + env(safe-area-inset-bottom, 0px));
+  }
+
+  .config-page .modal-acoes .btn {
+    flex: 1 1 0;
+  }
+}

@@ -1,0 +1,1149 @@
+// Schema Prisma do Gerently (SQLite local).
+// Docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+/// ITEM = produto avulso | COMBO = conjunto de itens com preço próprio.
+enum TipoProduto {
+  ITEM
+  COMBO
+}
+
+/// Mesma estrutura de grupo/itens; só muda o tipo na aba do cardápio.
+enum TipoGrupoExtra {
+  ADICIONAL
+  COMPLEMENTO
+}
+
+/// Como a loja calcula frete de entrega.
+enum ModoTaxaEntrega {
+  FIXA
+  POR_KM
+  FAIXAS
+}
+
+// =====================================================
+// CONFIGURAÇÕES DO ESTABELECIMENTO (1 registro cada)
+// Separadas por domínio — não misturar num model único.
+// =====================================================
+
+/// Identidade da loja (nome, contato, endereço, logo).
+model estabelecimento {
+  id Int @id @default(autoincrement())
+
+  nomeFantasia String?
+  razaoSocial  String?
+  cnpj         String?
+  telefone     String?
+  whatsapp     String?
+  email        String?
+
+  cep         String?
+  logradouro  String?
+  numero      String?
+  complemento String?
+  bairro      String?
+  cidade      String?
+  uf          String?
+
+  /// Logo (`/uploads/uuid.webp`).
+  imageUrl String?
+  lat      Float?
+  lng      Float?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+/// Dados fiscais p/ NFC-e (Focus). 1 registro. Certificado/senha NÃO ficam gravados.
+model configFiscal {
+  id Int @id @default(autoincrement())
+
+  /// Identificação (podem espelhar estabelecimento; aqui é a fonte da nota).
+  cnpj               String?
+  razaoSocial        String?
+  nomeFantasia       String?
+  /// IE só dígitos (MG = 13).
+  inscricaoEstadual  String?
+  /// CRT: 1 Simples · 2 Simples excesso · 3 Normal · 4 MEI.
+  regimeTributario   Int     @default(1)
+
+  cep              String?
+  logradouro       String?
+  numero           String?
+  complemento      String?
+  bairro           String?
+  municipio        String?
+  /// Código IBGE 7 dígitos.
+  municipioIbge    String?
+  uf               String?
+  telefone         String?
+  email            String?
+
+  /// Metadados do A1 (arquivo/senha só no momento do envio à Focus).
+  certificadoNomeArquivo String?
+  certificadoValidade    DateTime?
+  certificadoCnpj        String?
+  certificadoEnviadoEm   DateTime?
+
+  habilitaNfce Boolean @default(false)
+  /// homologacao | producao
+  ambiente     String  @default("homologacao")
+
+  /// CSC / token — gravados; API devolve mascarados.
+  cscHomologacao      String?
+  idTokenHomologacao  String?
+  cscProducao         String?
+  idTokenProducao     String?
+
+  serieHomologacao         Int @default(1)
+  proximoNumeroHomologacao Int?
+  serieProducao            Int @default(1)
+  proximoNumeroProducao    Int?
+
+  habilitaContingenciaOffline Boolean @default(false)
+  discriminaImpostos          Boolean @default(true)
+
+  /// CST PIS/COFINS padrão (2 dígitos). 49 zerado no Simples/MEI.
+  pisCofinsCstPadrao String @default("49")
+
+  /// Padrões aplicados aos produtos sem override.
+  ncmPadrao     String? @default("21069090")
+  cfopPadrao    String  @default("5102")
+  csosnPadrao   String  @default("102")
+  origemPadrao  String  @default("0")
+  unidadePadrao String  @default("UN")
+
+  /// Bebidas do fornecedor vêm com ST? (orientação do contador).
+  bebidasComSt Boolean @default(false)
+
+  /// Intermediador (iFood etc.) — opcional.
+  cnpjIntermediador String?
+  idIntermediador   String?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+/// Canais que a loja aceita no PDV / cardápio + fluxo de status do pedido.
+model operacao {
+  id Int @id @default(autoincrement())
+
+  aceitaMesa     Boolean @default(true)
+  aceitaBalcao   Boolean @default(true)
+  aceitaEntrega  Boolean @default(false)
+  aceitaRetirada Boolean @default(false)
+  /// Pedido entrega/retirada já nasce PRONTO (pula cozinha).
+  pularPreparoNoDelivery Boolean @default(false)
+
+  /// JSON array de StatusPedido. Sempre começa em RECEBIDO e termina em FINALIZADO.
+  /// CANCELADO não entra na lista (sempre disponível). Ex.: ["RECEBIDO","PREPARO","FINALIZADO"]
+  fluxoMesaBalcao String @default("[\"RECEBIDO\",\"PREPARO\",\"PRONTO\",\"FINALIZADO\"]")
+  fluxoEntrega    String @default("[\"RECEBIDO\",\"PREPARO\",\"PRONTO\",\"EM_EXPEDICAO\",\"SAIU\",\"ENTREGUE\",\"FINALIZADO\"]")
+  fluxoRetirada   String @default("[\"RECEBIDO\",\"PREPARO\",\"PRONTO\",\"AGUARDANDO_RETIRADA\",\"FINALIZADO\"]")
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+/// Taxa de serviço (garçom). Default 0%.
+model taxaServico {
+  id Int @id @default(autoincrement())
+
+  /// 0–100. Ex.: 10 = 10%.
+  percentual  Int     @default(0)
+  obrigatoria Boolean @default(false)
+  /// Se true, só aplica em atendimento MESA.
+  apenasMesa  Boolean @default(true)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+/// Config de frete (só relevante se operacao.aceitaEntrega).
+model configEntrega {
+  id Int @id @default(autoincrement())
+
+  modoTaxa              ModoTaxaEntrega @default(FAIXAS)
+  taxaFixaCentavos      Int?
+  taxaPorKmCentavos     Int?
+  taxaMinimaCentavos    Int             @default(0)
+  /// Fora desse raio = não atende (null = sem limite explícito).
+  raioMaxMetros         Int?
+
+  faixas faixaEntrega[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+/// Faixas de frete (modo FAIXAS): até X metros = Y centavos.
+model faixaEntrega {
+  id           Int     @id @default(autoincrement())
+  /// Limite superior da faixa em metros (ex.: 5000 = até 5 km).
+  ateMetros    Int
+  taxaCentavos Int
+  ordem        Int     @default(0)
+  status       Boolean @default(true)
+
+  configEntregaId Int
+  configEntrega   configEntrega @relation(fields: [configEntregaId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+/// Pedidos agendados (flags/janelas). O horário fica no pedido.
+model configAgendamento {
+  id Int @id @default(autoincrement())
+
+  ativo                   Boolean @default(false)
+  antecedenciaMinMinutos  Int     @default(30)
+  antecedenciaMaxHoras    Int     @default(48)
+  slotMinutos             Int     @default(15)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+// =====================================================
+// IMPRESSÃO (impressoras × documentos × modelo de nota)
+// =====================================================
+
+enum TipoConexaoImpressora {
+  REDE // TCP ip:porta (ESC/POS, padrão 9100)
+  SISTEMA // spooler Windows / CUPS (fase posterior)
+}
+
+enum StatusImpressora {
+  DESCONHECIDO
+  ONLINE
+  ERRO
+  INATIVA
+}
+
+/// Tipos de cupom/ticket que a loja pode emitir.
+enum TipoDocumentoImpressao {
+  PRODUCAO // cozinha / bar (por categoria)
+  PEDIDO_MESA
+  PEDIDO_BALCAO
+  PEDIDO_ENTREGA
+  PEDIDO_RETIRADA
+  PRE_CONTA // pré-conta mesa
+  COMPROVANTE // nota NÃO fiscal / recibo de pagamento
+  EXPEDICAO // via do entregador
+  CANCELAMENTO
+  RELATORIO_CAIXA
+  TESTE
+}
+
+enum ModoDocumentoImpressao {
+  AUTOMATICO // imprime sozinho no evento
+  MANUAL // só se o operador pedir
+  NUNCA // desligado
+}
+
+/// Impressora física cadastrada (nome amigável + conexão).
+model impressora {
+  id   Int    @id @default(autoincrement())
+  nome String // ex.: Cozinha, Caixa, Bar
+
+  tipoConexao TipoConexaoImpressora @default(REDE)
+  ip          String?
+  porta       Int                   @default(9100)
+  /// Nome no spooler (quando tipoConexao = SISTEMA).
+  nomeSistema String?
+
+  larguraPapelMm Int @default(80) // 58 ou 80
+  colunas        Int @default(48)
+
+  temGuilhotina Boolean @default(true)
+  temGaveta     Boolean @default(false)
+  status        Boolean @default(true) // ativa no cadastro
+
+  ultimoStatus StatusImpressora @default(DESCONHECIDO)
+  ultimoErro   String?
+  testadoEm    DateTime?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  documentos configDocumento[]
+  categorias impressoraCategoria[]
+}
+
+/// Roteamento de PRODUÇÃO: quais categorias saem nesta impressora.
+model impressoraCategoria {
+  id Int @id @default(autoincrement())
+
+  impressoraId Int
+  impressora   impressora @relation(fields: [impressoraId], references: [id], onDelete: Cascade)
+
+  categoriaId Int
+  categoria   categoria @relation(fields: [categoriaId], references: [id], onDelete: Cascade)
+
+  @@unique([impressoraId, categoriaId])
+}
+
+/// Config por tipo de documento: modo, vias e impressora destino.
+/// Um registro por `tipo` (seed na 1ª listagem).
+model configDocumento {
+  id   Int                    @id @default(autoincrement())
+  tipo TipoDocumentoImpressao @unique
+  modo ModoDocumentoImpressao @default(AUTOMATICO)
+  /// Quantidade de vias (1–5).
+  vias Int                    @default(1)
+  abreGaveta Boolean          @default(false)
+
+  impressoraId Int?
+  impressora   impressora? @relation(fields: [impressoraId], references: [id], onDelete: SetNull)
+
+  updatedAt DateTime @updatedAt
+}
+
+/// Layout da nota NÃO fiscal / comprovante (1 registro).
+model modeloNotaNaoFiscal {
+  id Int @id @default(autoincrement())
+
+  mostrarLogo          Boolean @default(true)
+  mostrarCnpj          Boolean @default(true)
+  mostrarEndereco      Boolean @default(true)
+  mostrarTelefone      Boolean @default(true)
+  cabecalhoExtra       String? // texto livre acima dos itens
+  rodape               String? // ex.: "Não é documento fiscal"
+  mensagemAgradecimento String? @default("Obrigado pela preferência!")
+  /// Se true, imprime taxa de serviço quando aplicada.
+  mostrarTaxaServico   Boolean @default(true)
+  mostrarTaxaEntrega   Boolean @default(true)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+/// Categoria do cardápio (ex.: Bebidas, Lanches, Combos).
+///
+/// Regras aplicadas no serviço (`src/servicos/categorias.js`), não no banco:
+/// - `status = true`  → ativa
+/// - `status = false` → pausada (nome ainda ocupado) OU excluída
+/// - Exclusão (soft-delete): `status=false` e `nome` vira `{original}.__del.{id}`
+///   para liberar o nome original (constraint @unique) e sumir da listagem.
+///
+/// O front mapeia: `pausado = !status`.
+model categoria {
+  id     Int     @id @default(autoincrement())
+  /// Único no banco. Após exclusão, recebe sufixo `.__del.{id}`.
+  nome   String  @unique
+  /// Ordem de exibição na UI (menor = mais acima).
+  ordem  Int     @default(0)
+  /// true = ativa; false = pausada ou soft-deleted.
+  status Boolean @default(true)
+  /// JSON array de nomes de tamanho padrão. Auxiliar ao criar produto. Ex.: ["P","M","G"]
+  tamanhosPadrao String?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  produtos     produto[]
+  gruposExtras grupoExtraCategoria[]
+  impressoras  impressoraCategoria[]
+}
+
+/// Produto do cardápio. Sempre pertence a uma categoria.
+/// Todo produto tem ao menos 1 tamanho (preço vive no tamanho).
+/// COMBO: preço no tamanho do combo; composição em `produtoComboItem`.
+/// Foto fica só no produto — tamanho NÃO tem imagem.
+model produto {
+  id            Int         @id @default(autoincrement())
+  nome          String
+  descricao     String?
+  /// Foto do produto (URL ou data URL). Tamanhos herdam visualmente na UI.
+  imageUrl      String?
+  status        Boolean     @default(true)
+  tipo          TipoProduto @default(ITEM)
+  /// true = exige preparo (cozinha); false = pronto para venda.
+  exigePreparo  Boolean     @default(true)
+
+  /// Fiscal NFC-e (null = herda padrão de configFiscal).
+  ncm          String?
+  cest         String?
+  cfop         String?
+  csosn        String?
+  /// Origem da mercadoria (0–8). Null = padrão da loja.
+  origem       String?
+  unidade      String?
+  /// CST PIS/COFINS do item. Null = padrão da loja (ex.: 49).
+  pisCofinsCst String?
+
+  categoriaId Int
+  categoria   categoria @relation(fields: [categoriaId], references: [id])
+
+  tamanhos  tamanho[]
+  exclusoes grupoExtraExclusao[]
+
+  /// Itens que este combo contém (só quando tipo=COMBO).
+  comboItens produtoComboItem[] @relation("ComboComposicao")
+  /// Combos em que este produto aparece como componente.
+  emCombos   produtoComboItem[] @relation("ComboComoItem")
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+/// Tamanho/variante de um produto (ex.: P, M, G ou "Único").
+/// Preço e códigos ficam aqui. Sem foto.
+model tamanho {
+  id                 Int     @id @default(autoincrement())
+  nome               String
+  /// Preço em centavos (ex.: 1590 = R$ 15,90). 0 = grátis.
+  precoCentavos      Int
+  /// Custo médio opcional em centavos.
+  custoMedioCentavos Int?
+  /// Código rápido de PDV (único global vs tamanhoExtra).
+  codigo             String  @unique
+  /// Código de barras opcional.
+  codigoBarras       String?
+  status             Boolean @default(true)
+
+  produtoId Int
+  produto   produto @relation(fields: [produtoId], references: [id], onDelete: Cascade)
+
+  /// Usado como componente de combo.
+  comboUsos produtoComboItem[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([produtoId, nome])
+}
+
+/// Composição de um COMBO: quais tamanhos de itens entram e em que quantidade.
+/// O preço do combo NÃO é a soma — soma só como sugestão na UI.
+model produtoComboItem {
+  id Int @id @default(autoincrement())
+
+  comboId Int
+  combo   produto @relation("ComboComposicao", fields: [comboId], references: [id], onDelete: Cascade)
+
+  /// Produto componente (deve ser ITEM, não outro combo).
+  itemProdutoId Int
+  itemProduto   produto @relation("ComboComoItem", fields: [itemProdutoId], references: [id])
+
+  /// Tamanho específico do item componente.
+  tamanhoId Int
+  tamanho   tamanho @relation(fields: [tamanhoId], references: [id])
+
+  quantidade Int @default(1)
+
+  @@unique([comboId, tamanhoId])
+}
+
+/// Grupo de adicionais OU complementos (enum `tipo`).
+/// Aparece nas categorias ligadas; produtos em `exclusoes` não recebem o grupo.
+model grupoExtra {
+  id           Int            @id @default(autoincrement())
+  nome         String
+  tipo         TipoGrupoExtra
+  ordem        Int            @default(0)
+  status       Boolean        @default(true)
+  /// 0 = opcional; 1+ = obrigatório escolher ao menos N itens do grupo.
+  minEscolhas  Int            @default(0)
+  /// Máximo de escolhas no grupo (sempre >= minEscolhas).
+  maxEscolhas  Int            @default(1)
+  /// JSON array de nomes de tamanho padrão. Auxiliar ao criar item do grupo.
+  tamanhosPadrao String?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  categorias grupoExtraCategoria[]
+  exclusoes  grupoExtraExclusao[]
+  extras     extra[]
+}
+
+/// N:N grupo ↔ categoria.
+model grupoExtraCategoria {
+  id Int @id @default(autoincrement())
+
+  grupoExtraId Int
+  grupoExtra   grupoExtra @relation(fields: [grupoExtraId], references: [id], onDelete: Cascade)
+
+  categoriaId Int
+  categoria   categoria @relation(fields: [categoriaId], references: [id], onDelete: Cascade)
+
+  @@unique([grupoExtraId, categoriaId])
+}
+
+/// Produtos da(s) categoria(s) do grupo que NÃO usam este grupo.
+model grupoExtraExclusao {
+  id Int @id @default(autoincrement())
+
+  grupoExtraId Int
+  grupoExtra   grupoExtra @relation(fields: [grupoExtraId], references: [id], onDelete: Cascade)
+
+  produtoId Int
+  produto   produto @relation(fields: [produtoId], references: [id], onDelete: Cascade)
+
+  @@unique([grupoExtraId, produtoId])
+}
+
+/// Item do grupo (adicional ou complemento — o tipo vem do grupo).
+/// Foto fica só no extra — tamanhoExtra NÃO tem imagem.
+model extra {
+  id          Int     @id @default(autoincrement())
+  nome        String
+  descricao   String?
+  /// Foto do adicional/complemento (`/uploads/uuid.webp`).
+  imageUrl    String?
+  status      Boolean @default(true)
+  ordem       Int     @default(0)
+  /// Mínimo de unidades deste item na escolha (0 = opcional).
+  minEscolhas Int     @default(0)
+  /// Máximo de unidades deste item (ex.: até 5 bacons).
+  maxEscolhas Int     @default(1)
+
+  grupoExtraId Int
+  grupoExtra   grupoExtra @relation(fields: [grupoExtraId], references: [id], onDelete: Cascade)
+
+  tamanhos tamanhoExtra[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+/// Tamanho/preço do adicional/complemento. Sem foto. precoCentavos pode ser 0.
+model tamanhoExtra {
+  id                 Int     @id @default(autoincrement())
+  nome               String
+  precoCentavos      Int
+  custoMedioCentavos Int?
+  codigo             String  @unique
+  codigoBarras       String?
+  status             Boolean @default(true)
+
+  extraId Int
+  extra   extra @relation(fields: [extraId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([extraId, nome])
+}
+
+// =====================================================
+// VENDAS (mesa → venda → pedidos → itens → pagamentos)
+// =====================================================
+
+enum TipoVenda {
+  MESA
+  BALCAO
+  ENTREGA
+  RETIRADA
+  VENDA_RAPIDA
+}
+
+enum StatusVenda {
+  ABERTA
+  FECHADA
+  CANCELADA
+}
+
+/// Fluxo de produção / entrega do pedido (onda enviada à cozinha).
+enum StatusPedido {
+  RECEBIDO
+  PREPARO
+  PRONTO
+  EM_EXPEDICAO /// só ENTREGA
+  AGUARDANDO_RETIRADA /// só RETIRADA
+  SAIU /// só ENTREGA
+  ENTREGUE
+  FINALIZADO
+  CANCELADO
+}
+
+enum FormaPagamentoCodigo {
+  DINHEIRO
+  PIX
+  DEBITO
+  CREDITO
+  VALE
+  OUTRO
+}
+
+/// Contador de códigos (VD0001, PD0001…).
+model sequencia {
+  nome   String @id
+  ultimo Int    @default(0)
+}
+
+model mesa {
+  id     Int     @id @default(autoincrement())
+  numero Int     @unique
+  nome   String?
+  status Boolean @default(true)
+  ordem  Int     @default(0)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  vendas venda[]
+}
+
+model formaPagamento {
+  id       Int                  @id @default(autoincrement())
+  codigo   FormaPagamentoCodigo @unique
+  nome     String
+  status   Boolean              @default(true)
+  ordem    Int                  @default(0)
+  /// Troco só faz sentido em dinheiro.
+  permiteTroco Boolean          @default(false)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  pagamentos   pagamento[]
+  conferencia  caixaConferencia[]
+}
+
+/// Conta / atendimento (pode ter vários pedidos/ondas).
+model venda {
+  id     Int        @id @default(autoincrement())
+  codigo String     @unique
+  tipo   TipoVenda
+  status StatusVenda @default(ABERTA)
+
+  clienteNome     String?
+  clienteTelefone String?
+  clienteEndereco String?
+  observacao      String?
+
+  mesaId Int?
+  mesa   mesa? @relation(fields: [mesaId], references: [id])
+
+  /// Agendamento
+  ehAgendado    Boolean   @default(false)
+  agendadoPara  DateTime?
+
+  descontoCentavos   Int @default(0)
+  acrescimoCentavos  Int @default(0)
+  taxaServicoCentavos Int @default(0)
+  taxaServicoAplicada Boolean @default(false)
+  taxaEntregaCentavos Int @default(0)
+
+  /// Totais congelados no fechamento
+  subtotalCentavos Int?
+  totalCentavos    Int?
+
+  abertoEm   DateTime  @default(now())
+  fechadoEm  DateTime?
+  canceladoEm DateTime?
+  canceladoMotivo String?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  pedidos    pedido[]
+  pagamentos pagamento[]
+}
+
+/// Onda enviada à cozinha / produção.
+model pedido {
+  id     Int          @id @default(autoincrement())
+  codigo String       @unique
+  status StatusPedido @default(RECEBIDO)
+
+  preparoEm   DateTime?
+  prontoEm    DateTime?
+  saiuEm      DateTime?
+  entregueEm  DateTime?
+  finalizadoEm DateTime?
+
+  vendaId Int
+  venda   venda @relation(fields: [vendaId], references: [id], onDelete: Cascade)
+
+  itens pedidoItem[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+/// Item da venda (snapshot do cardápio no momento).
+model pedidoItem {
+  id Int @id @default(autoincrement())
+
+  nomeProduto  String
+  nomeTamanho  String
+  precoCentavos Int
+  quantidade   Int    @default(1)
+  observacao   String?
+
+  cancelado       Boolean   @default(false)
+  canceladoEm     DateTime?
+  canceladoMotivo String?
+  /// * Como o gerente tratou estoque no cancelamento em preparo: devolver | perda
+  cancelamentoEstoqueAcao String?
+
+  /// FK opcional (relatórios); preço/nome já estão no snapshot.
+  produtoId Int?
+  tamanhoId Int?
+
+  /// * Versão da ficha técnica usada na baixa (CMV congelado).
+  fichaVersaoId Int?
+  fichaVersao   fichaTecnica? @relation(fields: [fichaVersaoId], references: [id])
+  /// * Custo da mercadoria vendida deste item, em centavos (congelado na baixa).
+  cmvCentavos   Int?
+
+  pedidoId Int
+  pedido   pedido @relation(fields: [pedidoId], references: [id], onDelete: Cascade)
+
+  extras pedidoItemExtra[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model pedidoItemExtra {
+  id Int @id @default(autoincrement())
+
+  nomeExtra    String
+  nomeTamanho  String
+  precoCentavos Int
+  quantidade   Int @default(1)
+
+  extraId        Int?
+  tamanhoExtraId Int?
+
+  pedidoItemId Int
+  pedidoItem   pedidoItem @relation(fields: [pedidoItemId], references: [id], onDelete: Cascade)
+}
+
+model pagamento {
+  id Int @id @default(autoincrement())
+
+  valorCentavos         Int
+  valorRecebidoCentavos Int
+  trocoCentavos         Int @default(0)
+
+  estornadoEm     DateTime?
+  estornoMotivo   String?
+  estornadoPorUsuarioId Int?
+  estornadoPor          usuario? @relation("PagamentoEstorno", fields: [estornadoPorUsuarioId], references: [id])
+
+  vendaId Int
+  venda   venda @relation(fields: [vendaId], references: [id], onDelete: Cascade)
+
+  formaPagamentoId Int
+  formaPagamento   formaPagamento @relation(fields: [formaPagamentoId], references: [id])
+
+  /// Sessão de caixa que recebeu este pagamento (multi-caixa).
+  caixaSessaoId Int?
+  caixaSessao   caixaSessao? @relation(fields: [caixaSessaoId], references: [id])
+
+  criadoEm DateTime @default(now())
+
+  @@index([caixaSessaoId])
+}
+
+// =====================================================
+// CAIXA (terminais + sessões / turnos)
+// Vários caixas podem estar abertos ao mesmo tempo.
+// =====================================================
+
+enum StatusCaixaSessao {
+  ABERTO
+  FECHADO
+}
+
+/// Entrada/saída de dinheiro físico no gaveteiro (fora de venda).
+enum TipoCaixaMovimento {
+  SANGRIA /// tira dinheiro do caixa (cofre / depósito)
+  SUPRIMENTO /// coloca dinheiro no caixa (reforço)
+  DESPESA /// paga despesa com o dinheiro do caixa
+}
+
+/// Terminal físico/lógico (Caixa 1, Balcão, Delivery…).
+model caixa {
+  id     Int     @id @default(autoincrement())
+  nome   String
+  status Boolean @default(true)
+  ordem  Int     @default(0)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  sessoes caixaSessao[]
+}
+
+/// Turno/sessão aberta em um terminal. Só 1 ABERTO por caixa.
+model caixaSessao {
+  id     Int              @id @default(autoincrement())
+  status StatusCaixaSessao @default(ABERTO)
+
+  caixaId Int
+  caixa   caixa @relation(fields: [caixaId], references: [id])
+
+  abertoPorUsuarioId Int
+  abertoPor          usuario @relation("CaixaAbertura", fields: [abertoPorUsuarioId], references: [id])
+  abertoEm           DateTime @default(now())
+  /// Fundo de caixa na abertura (dinheiro físico).
+  fundoAberturaCentavos Int @default(0)
+  observacaoAbertura    String?
+
+  fechadoPorUsuarioId Int?
+  fechadoPor          usuario? @relation("CaixaFechamento", fields: [fechadoPorUsuarioId], references: [id])
+  fechadoEm           DateTime?
+  observacaoFechamento String?
+
+  movimentos    caixaMovimento[]
+  pagamentos    pagamento[]
+  conferencia   caixaConferencia[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([caixaId, status])
+}
+
+model caixaMovimento {
+  id Int @id @default(autoincrement())
+
+  sessaoId Int
+  sessao   caixaSessao @relation(fields: [sessaoId], references: [id], onDelete: Cascade)
+
+  tipo          TipoCaixaMovimento
+  valorCentavos Int
+  motivo        String?
+
+  usuarioId Int
+  usuario   usuario @relation(fields: [usuarioId], references: [id])
+
+  criadoEm DateTime @default(now())
+
+  @@index([sessaoId])
+}
+
+/// Contagem cega no fechamento: informado vs esperado por forma (e dinheiro).
+model caixaConferencia {
+  id Int @id @default(autoincrement())
+
+  sessaoId Int
+  sessao   caixaSessao @relation(fields: [sessaoId], references: [id], onDelete: Cascade)
+
+  /// null = dinheiro físico do gaveteiro (fundo + entradas − saídas).
+  formaPagamentoId Int?
+  formaPagamento   formaPagamento? @relation(fields: [formaPagamentoId], references: [id])
+  /// Rótulo estável quando formaPagamentoId é null: "DINHEIRO".
+  rotulo String
+
+  valorInformadoCentavos Int
+  valorSistemaCentavos   Int
+  diferencaCentavos      Int
+
+  @@index([sessaoId])
+}
+
+// =====================================================
+// CONTA (dono / admin do painel)
+// =====================================================
+
+/// Login do painel de gestão (frontEnd). NÃO é usuário de PDV.
+/// Um registro por loja neste estágio; autentica com e-mail + senha.
+model conta {
+  id Int @id @default(autoincrement())
+
+  email     String  @unique
+  /// Hash scrypt (`salt:hash`). Senha livre (não é PIN de 4 dígitos).
+  senhaHash String
+  nome      String?
+  status    Boolean @default(true)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+// =====================================================
+// USUÁRIOS (equipe da loja — só PDV/cliente)
+// =====================================================
+
+/// Cadastro simples: nome, login, senha 4 dígitos, avatar (só presets).
+model usuario {
+  id Int @id @default(autoincrement())
+
+  nome  String
+  login String @unique
+  /// Hash scrypt (`salt:hash`). Senha = exatamente 4 dígitos. Nunca devolver na API.
+  senhaHash String
+  /// Avatar escolhido (preset). Ex.: `/avatars/01.webp`. Sem upload livre.
+  /// Tamanho previsto do asset: 128×128 px (quadrado).
+  imageUrl String?
+
+  status Boolean @default(true)
+
+  /// JSON de permissões do operador. Ex.: {"app.vendas":true,"caixa.abrir":true}
+  /// Conta do painel (e-mail) não usa este campo.
+  permissoes String @default("{}")
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  caixasAbertos     caixaSessao[]    @relation("CaixaAbertura")
+  caixasFechados    caixaSessao[]    @relation("CaixaFechamento")
+  caixaMovimentos   caixaMovimento[]
+  pagamentosEstorno pagamento[]      @relation("PagamentoEstorno")
+  estoqueMovimentos estoqueMovimento[]
+}
+
+// =====================================================
+// ESTOQUE v1 — livro-razão (saldo = soma das movimentações)
+// =====================================================
+
+/// REVENDA = vende 1:1 | INSUMO = entra em ficha | PREPARO = produzido a partir de insumos
+enum TipoItemEstoque {
+  REVENDA
+  INSUMO
+  PREPARO
+}
+
+/// Unidade base do item (quantidades no livro em milésimos desta unidade).
+enum UnidadeBaseEstoque {
+  G
+  ML
+  UN
+}
+
+enum TipoEstoqueMovimento {
+  ENTRADA
+  ENTRADA_NFE
+  BAIXA_VENDA
+  ESTORNO_VENDA
+  PERDA
+  CONSUMO_INTERNO
+  PRODUCAO_BAIXA
+  PRODUCAO_ENTRADA
+  AJUSTE_INVENTARIO
+}
+
+enum OrigemEstoqueMovimento {
+  PEDIDO_ITEM
+  NFE
+  INVENTARIO
+  PRODUCAO
+  MANUAL
+}
+
+enum StatusInventario {
+  ABERTO
+  FECHADO
+}
+
+enum StatusNfeEntrada {
+  RASCUNHO
+  CONFIRMADA
+  CANCELADA
+}
+
+/// Item com saldo (revenda, insumo ou preparo intermediário).
+model itemEstoque {
+  id Int @id @default(autoincrement())
+
+  nome         String
+  tipo         TipoItemEstoque
+  unidadeBase  UnidadeBaseEstoque
+  /// * Limite em milésimos da unidade base (ex.: 5000 = 5 un).
+  estoqueMinimo Int     @default(0)
+  ativo         Boolean @default(true)
+
+  /// * Cache: verdade está no livro-razão (`estoqueMovimento`).
+  saldoAtual         Int @default(0)
+  /// * Cache: micro-reais por 1 unidade base (R$ 1,00 = 1_000_000).
+  custoMedioAtual    Int @default(0)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  conversoes   unidadeConversao[]
+  fichaItens   fichaItem[]
+  movimentos   estoqueMovimento[]
+  inventarioItens inventarioItem[]
+  vinculosFornecedor fornecedorItemVinculo[]
+  alertas      estoqueAlerta[]
+}
+
+/// Unidade de compra/conversão (ex.: fardo = 12 un = 12000 milésimos).
+model unidadeConversao {
+  id Int @id @default(autoincrement())
+
+  nome  String
+  /// * Quantos milésimos da unidade base equivalem a 1 desta unidade.
+  fator Int
+
+  itemId Int
+  item   itemEstoque @relation(fields: [itemId], references: [id], onDelete: Cascade)
+
+  @@unique([itemId, nome])
+}
+
+/// Ficha técnica versionada.
+/// * Alvo: tamanho (produto) XOR tamanhoExtra (adicional) XOR preparoItem (receita de produção).
+model fichaTecnica {
+  id Int @id @default(autoincrement())
+
+  tamanhoId      Int?
+  tamanhoExtraId Int?
+  /// * Receita de um item PREPARO (produção).
+  preparoItemId  Int?
+  versao         Int
+  ativa          Boolean  @default(true)
+  criadaEm       DateTime @default(now())
+
+  itens       fichaItem[]
+  pedidoItens pedidoItem[]
+
+  @@unique([tamanhoId, versao])
+  @@unique([tamanhoExtraId, versao])
+  @@unique([preparoItemId, versao])
+}
+
+model fichaItem {
+  id Int @id @default(autoincrement())
+
+  /// * Quantidade em milésimos da unidade base do item.
+  quantidade     Int
+  /// * Perda em pontos-base (1% = 100). Baixa = qtd × (1 + perda/10000).
+  fatorPerdaPct  Int @default(0)
+
+  fichaId Int
+  ficha   fichaTecnica @relation(fields: [fichaId], references: [id], onDelete: Cascade)
+
+  itemEstoqueId Int
+  itemEstoque   itemEstoque @relation(fields: [itemEstoqueId], references: [id])
+
+  @@unique([fichaId, itemEstoqueId])
+}
+
+/// Livro-razão: só INSERT. Nunca UPDATE/DELETE de movimentos.
+model estoqueMovimento {
+  id Int @id @default(autoincrement())
+
+  itemId Int
+  item   itemEstoque @relation(fields: [itemId], references: [id])
+
+  /// * Reservado fase 2 (múltiplos locais). Sempre null na v1.
+  localId Int?
+
+  tipo TipoEstoqueMovimento
+  /// * Sinal: entrada > 0, saída < 0. Sempre milésimos.
+  quantidade Int
+  /// * Micro-reais por unidade base no momento do movimento.
+  custoUnitMicro      Int
+  custoTotalCentavos  Int
+  motivo              String?
+
+  origemTipo OrigemEstoqueMovimento
+  origemId   Int
+
+  usuarioId Int?
+  usuario   usuario? @relation(fields: [usuarioId], references: [id])
+
+  criadoEm DateTime @default(now())
+
+  /// * Estorno aponta para o movimento original (nunca apaga).
+  estornoDeId Int?
+  estornoDe   estoqueMovimento?  @relation("EstornoMov", fields: [estornoDeId], references: [id])
+  estornos    estoqueMovimento[] @relation("EstornoMov")
+
+  @@unique([origemTipo, origemId, itemId, tipo])
+  @@index([itemId, criadoEm])
+}
+
+model inventario {
+  id Int @id @default(autoincrement())
+
+  status    StatusInventario @default(ABERTO)
+  abertoEm  DateTime         @default(now())
+  fechadoEm DateTime?
+  usuarioId Int?
+
+  itens inventarioItem[]
+}
+
+model inventarioItem {
+  id Int @id @default(autoincrement())
+
+  inventarioId Int
+  inventario   inventario @relation(fields: [inventarioId], references: [id], onDelete: Cascade)
+
+  itemId Int
+  item   itemEstoque @relation(fields: [itemId], references: [id])
+
+  saldoSistema           Int
+  saldoContado           Int?
+  diferenca              Int?
+  valorDiferencaCentavos Int?
+
+  @@unique([inventarioId, itemId])
+}
+
+model fornecedor {
+  id Int @id @default(autoincrement())
+
+  cnpj         String  @unique
+  razaoSocial  String
+  nomeFantasia String?
+  ativo        Boolean @default(true)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  vinculos fornecedorItemVinculo[]
+  notas    nfeEntrada[]
+}
+
+model fornecedorItemVinculo {
+  id Int @id @default(autoincrement())
+
+  fornecedorId     Int
+  fornecedor       fornecedor @relation(fields: [fornecedorId], references: [id], onDelete: Cascade)
+  cprodFornecedor  String
+  ean              String?
+  itemId           Int
+  item             itemEstoque @relation(fields: [itemId], references: [id])
+  /// * Quantos milésimos da unidade base por 1 unidade comercial da NF-e.
+  fatorConversao   Int @default(1000)
+
+  @@unique([fornecedorId, cprodFornecedor])
+}
+
+model nfeEntrada {
+  id Int @id @default(autoincrement())
+
+  /// * Chave de acesso 44 dígitos — bloqueia reimportação.
+  chave         String @unique
+  fornecedorId  Int?
+  fornecedor    fornecedor? @relation(fields: [fornecedorId], references: [id])
+  status        StatusNfeEntrada @default(RASCUNHO)
+  caminhoXml    String?
+  payloadJson   String?
+  createdAt     DateTime @default(now())
+  confirmadaEm  DateTime?
+}
+
+/// Alertas (saldo negativo, abaixo do mínimo) — fila simples para o gerente.
+model estoqueAlerta {
+  id Int @id @default(autoincrement())
+
+  itemId  Int
+  item    itemEstoque @relation(fields: [itemId], references: [id], onDelete: Cascade)
+  tipo    String
+  mensagem String
+  lido    Boolean  @default(false)
+  criadoEm DateTime @default(now())
+
+  @@index([lido, criadoEm])
+}

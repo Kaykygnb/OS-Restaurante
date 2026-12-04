@@ -1,0 +1,6 @@
+.modal-confirm-msg {
+  margin: 0;
+  font-size: 13.5px;
+  color: var(--cat-ink-secondary);
+  line-height: 1.5;
+}

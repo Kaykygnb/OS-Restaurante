@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self'"
+    />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Configurações · Server</title>
+    <link rel="stylesheet" href="config.css" />
+  </head>
+  <body>
+    <main class="wrap">
+      <header>
+        <img src="assets/icon.png" alt="" width="40" height="40" />
+        <div>
+          <strong>Configurações do Server</strong>
+          <span>Porta, fronts admin e client (usuário)</span>
+        </div>
+        <button type="button" class="btn" id="btnVoltar">Voltar ao admin</button>
+      </header>
+
+      <p id="erro" class="erro" hidden></p>
+      <p id="ok" class="ok" hidden></p>
+
+      <section class="card">
+        <h1>Status</h1>
+        <dl id="meta" class="meta"></dl>
+        <ul id="ips" class="ips"></ul>
+      </section>
+
+      <section class="card">
+        <h2>Porta da API (tempo real)</h2>
+        <p class="hint">
+          Admin e Client (front usuário) usam esta porta. O Electron Client em
+          Prod aponta para o mesmo número.
+        </p>
+        <div class="row">
+          <label>
+            Porta
+            <input id="porta" type="number" min="1" max="65535" value="4000" />
+          </label>
+          <button type="button" class="btn pri" id="btnPorta">Aplicar agora</button>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2>Fronts servidos nesta porta</h2>
+        <div class="acoes">
+          <button type="button" class="btn pri" id="btnAdmin">
+            Abrir Administrativo
+          </button>
+          <button type="button" class="btn" id="btnUsuario">
+            Abrir Client (usuário)
+          </button>
+          <button type="button" class="btn" id="btnExtUsuario">
+            Client no navegador
+          </button>
+        </div>
+        <p class="hint" id="urlsHint"></p>
+      </section>
+    </main>
+    <script src="config.js"></script>
+  </body>
+</html>

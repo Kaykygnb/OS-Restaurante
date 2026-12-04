@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self'"
+    />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Nogh Comanda Server</title>
+    <link rel="stylesheet" href="painel.css" />
+  </head>
+  <body>
+    <main class="shell">
+      <header class="topo">
+        <img class="logo" src="assets/icon.png" alt="" width="48" height="48" />
+        <div>
+          <strong>Nogh Comanda Server</strong>
+          <span>API + administrativo + usuário</span>
+        </div>
+        <span id="badge" class="badge off">Parado</span>
+      </header>
+
+      <section class="bloco">
+        <h1>Status</h1>
+        <p id="resumo" class="resumo">Iniciando…</p>
+        <dl class="meta" id="meta"></dl>
+        <p id="erro" class="erro" hidden></p>
+      </section>
+
+      <section class="bloco">
+        <h2>Porta</h2>
+        <div class="row">
+          <label>
+            <span>HTTP</span>
+            <input id="porta" type="number" min="1024" max="65535" value="4000" />
+          </label>
+          <button type="button" class="btn pri" id="btnStart">Iniciar</button>
+          <button type="button" class="btn" id="btnStop">Parar</button>
+        </div>
+      </section>
+
+      <section class="bloco">
+        <h2>Abrir</h2>
+        <div class="acoes">
+          <button type="button" class="btn pri" id="btnAdmin">Administrativo</button>
+          <button type="button" class="btn" id="btnUsuario">Front usuário</button>
+          <button type="button" class="btn" id="btnHealth">Health API</button>
+        </div>
+        <p class="dica">
+          No Client Electron use o preset <b>Prod</b> com o IP desta máquina e
+          porta da API (front em <code>/usuario</code>).
+        </p>
+      </section>
+
+      <section class="bloco">
+        <h2>Rede local</h2>
+        <ul id="ips" class="ips"></ul>
+      </section>
+    </main>
+    <script src="painel.js"></script>
+  </body>
+</html>

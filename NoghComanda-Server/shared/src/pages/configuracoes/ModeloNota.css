@@ -1,0 +1,33 @@
+.nota-form {
+  display: grid;
+  gap: 14px;
+  max-width: 560px;
+}
+
+.nota-fieldset {
+  margin: 0;
+  padding: 14px;
+  border: 1px solid #e5e7eb;
+  border-radius: 12px;
+  background: #fafafa;
+  display: grid;
+  gap: 10px;
+}
+
+.nota-fieldset legend {
+  padding: 0 4px;
+  font-size: 12px;
+  font-weight: 650;
+  color: #4b5563;
+}
+
+.nota-acoes {
+  display: flex;
+  justify-content: flex-start;
+}
+
+@media (max-width: 640px) {
+  .nota-acoes .btn {
+    width: 100%;
+  }
+}

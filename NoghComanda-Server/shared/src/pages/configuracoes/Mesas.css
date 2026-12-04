@@ -1,0 +1,163 @@
+.mesas-qtd {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 10px;
+  margin-bottom: 20px;
+}
+
+.mesas-qtd label {
+  display: grid;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  color: #4b5563;
+}
+
+.mesas-qtd input[type='number'] {
+  width: 100px;
+  font: inherit;
+  font-size: 14px;
+  padding: 8px 10px;
+  border: 1px solid #d1d5db;
+  border-radius: 8px;
+}
+
+.mesas-resumo {
+  font-size: 13px;
+  color: #6b7280;
+  align-self: center;
+}
+
+.mesas-grade {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+  gap: 10px;
+}
+
+.mesas-card {
+  border: 1px solid #e5e7eb;
+  border-radius: 12px;
+  padding: 12px 14px;
+  background: #fff;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.mesas-card.ocupada {
+  border-color: #fdba74;
+  background: #fff7ed;
+}
+
+.mesas-card.livre {
+  border-color: #a7f3d0;
+  background: #f0fdf4;
+}
+
+.mesas-card-topo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.mesas-card-topo strong {
+  font-size: 15px;
+  color: #111827;
+}
+
+.mesas-badge {
+  font-size: 11px;
+  font-weight: 700;
+  padding: 3px 8px;
+  border-radius: 999px;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+
+.mesas-badge.livre {
+  background: #d1fae5;
+  color: #065f46;
+}
+
+.mesas-badge.ocupada {
+  background: #ffedd5;
+  color: #9a3412;
+}
+
+.mesas-alias {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  text-align: left;
+  padding: 0;
+  font: inherit;
+  font-size: 13px;
+  color: #374151;
+  cursor: pointer;
+  text-decoration: underline dotted #9ca3af;
+}
+
+.mesas-alias:hover {
+  color: #111827;
+}
+
+.mesas-alias-edit {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+
+.mesas-alias-edit input {
+  flex: 1;
+  min-width: 0;
+  font: inherit;
+  font-size: 13px;
+  padding: 6px 8px;
+  border: 1px solid #d1d5db;
+  border-radius: 6px;
+}
+
+.mesas-venda {
+  margin: 0;
+  font-size: 12px;
+  color: #9a3412;
+  font-weight: 600;
+}
+
+.mesas-venda.muted {
+  color: #6b7280;
+  font-weight: 400;
+}
+
+.mesas-card-acoes {
+  margin-top: auto;
+  padding-top: 4px;
+}
+
+.mesas-card-acoes .btn {
+  width: 100%;
+}
+
+@media (max-width: 560px) {
+  .mesas-grade {
+    grid-template-columns: repeat(auto-fill, minmax(145px, 1fr));
+  }
+
+  .mesas-qtd {
+    align-items: stretch;
+  }
+
+  .mesas-qtd input[type='number'] {
+    width: 100%;
+  }
+
+  .mesas-alias-edit {
+    flex-wrap: wrap;
+  }
+
+  .mesas-alias-edit .btn {
+    flex: 1 1 auto;
+  }
+}

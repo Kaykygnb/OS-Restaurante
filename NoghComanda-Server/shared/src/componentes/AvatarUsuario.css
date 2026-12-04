@@ -1,0 +1,41 @@
+.avatar-usr {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  border-radius: 50%;
+  border: 2px solid #e5e7eb;
+  background: #f3f4f6;
+  color: #374151;
+  font-size: 14px;
+  font-weight: 700;
+  overflow: hidden;
+  padding: 0;
+  line-height: 1;
+}
+
+.avatar-usr.com-foto {
+  border-color: #d1d5db;
+  background: #fff;
+}
+
+.avatar-usr img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.avatar-usr.clicavel {
+  appearance: none;
+  cursor: pointer;
+  font: inherit;
+}
+
+.avatar-usr.clicavel:hover {
+  border-color: #9ca3af;
+}
+
+.avatar-usr.sel {
+  border-color: #111827;
+  box-shadow: 0 0 0 2px #fff, 0 0 0 4px #111827;
+}

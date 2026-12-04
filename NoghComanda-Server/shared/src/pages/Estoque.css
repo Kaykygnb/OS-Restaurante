@@ -1,0 +1,139 @@
+.estoque {
+  padding: 1.25rem 1.5rem 2rem;
+  color: #e8eef0;
+}
+
+.estoque-topo {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 1rem;
+}
+
+.estoque-topo h1 {
+  margin: 0;
+  font-size: 1.5rem;
+  font-weight: 650;
+}
+
+.estoque-topo p {
+  margin: 0.25rem 0 0;
+  color: #8aa0a8;
+  font-size: 0.9rem;
+}
+
+.estoque-abas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  margin-bottom: 1rem;
+}
+
+.estoque-abas button {
+  border: 1px solid #2a3a40;
+  background: #152024;
+  color: #c5d4da;
+  padding: 0.4rem 0.75rem;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.estoque-abas button.ativa {
+  background: #1e4d45;
+  border-color: #2f7a6c;
+  color: #fff;
+}
+
+.estoque-btn,
+.estoque-form button {
+  border: 0;
+  background: #2f7a6c;
+  color: #fff;
+  padding: 0.5rem 0.9rem;
+  border-radius: 6px;
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.estoque-form {
+  display: grid;
+  gap: 0.65rem;
+  max-width: 32rem;
+  margin-bottom: 1.25rem;
+}
+
+.estoque-form input,
+.estoque-form select,
+.estoque-form textarea {
+  width: 100%;
+  box-sizing: border-box;
+  background: #0f1719;
+  border: 1px solid #2a3a40;
+  color: #e8eef0;
+  border-radius: 6px;
+  padding: 0.5rem 0.65rem;
+  font: inherit;
+}
+
+.estoque-form label {
+  display: grid;
+  gap: 0.3rem;
+  font-size: 0.85rem;
+  color: #8aa0a8;
+}
+
+.estoque-tabela {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.92rem;
+}
+
+.estoque-tabela th,
+.estoque-tabela td {
+  text-align: left;
+  padding: 0.55rem 0.65rem;
+  border-bottom: 1px solid #243238;
+}
+
+.estoque-tabela th {
+  color: #8aa0a8;
+  font-weight: 600;
+}
+
+.estoque-tabela tr.baixo td {
+  color: #ffb4a2;
+}
+
+.estoque-erro {
+  color: #ff8a80;
+}
+
+.estoque-ok {
+  color: #81c784;
+}
+
+.estoque-lista {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  gap: 0.5rem;
+}
+
+.estoque-lista li {
+  background: #152024;
+  border: 1px solid #243238;
+  border-radius: 6px;
+  padding: 0.65rem 0.8rem;
+}
+
+.estoque-pre {
+  overflow: auto;
+  max-height: 20rem;
+  background: #0f1719;
+  border: 1px solid #243238;
+  border-radius: 6px;
+  padding: 0.75rem;
+  font-size: 0.78rem;
+}

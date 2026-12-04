@@ -1,0 +1,313 @@
+.login-conta {
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: grid;
+  place-items: center;
+  padding:
+    max(20px, env(safe-area-inset-top, 0px))
+    max(16px, env(safe-area-inset-right, 0px))
+    max(24px, env(safe-area-inset-bottom, 0px))
+    max(16px, env(safe-area-inset-left, 0px));
+  background:
+    radial-gradient(1200px 500px at 10% -10%, #eef2ff, transparent 55%),
+    radial-gradient(900px 420px at 100% 0%, #ecfdf5, transparent 50%),
+    #f8fafc;
+}
+
+.login-conta-card {
+  width: min(400px, 100%);
+  display: grid;
+  gap: 14px;
+  padding: 24px 20px 20px;
+  border-radius: 14px;
+  border: 1px solid #e5e7eb;
+  background: #fff;
+  box-shadow: 0 8px 24px rgb(17 24 39 / 6%);
+}
+
+.login-conta-marca {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.login-conta-marca strong {
+  font-size: 15px;
+  font-weight: 650;
+  color: #111827;
+  letter-spacing: -0.2px;
+}
+
+.login-conta-marca span {
+  font-size: 12px;
+  color: #6b7280;
+}
+
+.login-conta-card h1 {
+  margin: 0;
+  font-size: 24px;
+  letter-spacing: -0.4px;
+  color: #111827;
+}
+
+.login-conta-sub {
+  margin: -6px 0 2px;
+  color: #6b7280;
+  font-size: 14px;
+  line-height: 1.45;
+}
+
+.login-fld {
+  display: grid;
+  gap: 6px;
+}
+
+.login-fld > span {
+  font-size: 12px;
+  font-weight: 600;
+  color: #4b5563;
+}
+
+.login-fld input {
+  width: 100%;
+  box-sizing: border-box;
+  font: inherit;
+  font-size: 16px;
+  padding: 10px 12px;
+  border: 1px solid #d1d5db;
+  border-radius: 8px;
+  background: #fff;
+  color: #111827;
+  min-height: 44px;
+}
+
+.login-fld input:focus {
+  outline: 2px solid #111827;
+  outline-offset: 1px;
+}
+
+.login-conta-erro {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: #fef2f2;
+  border: 1px solid #fecaca;
+  color: #991b1b;
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+.login-pin-row {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+}
+
+.login-pin-digito {
+  height: 48px;
+  border-radius: 8px;
+  border: 1px solid #d1d5db;
+  background: #f9fafb;
+  display: grid;
+  place-items: center;
+  font-size: 22px;
+  font-weight: 700;
+  color: #111827;
+  letter-spacing: 0.04em;
+}
+
+.login-teclado {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+
+.login-teclado button {
+  appearance: none;
+  border: 1px solid #d1d5db;
+  background: #fff;
+  color: #111827;
+  font: inherit;
+  font-size: 18px;
+  font-weight: 650;
+  min-height: 48px;
+  border-radius: 8px;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  user-select: none;
+}
+
+.login-teclado button:hover:not(:disabled) {
+  background: #f3f4f6;
+}
+
+.login-teclado button:active:not(:disabled) {
+  background: #e5e7eb;
+}
+
+.login-teclado button.fantasma {
+  font-size: 13px;
+  font-weight: 600;
+  color: #4b5563;
+  background: #f9fafb;
+}
+
+.login-teclado button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.login-conta-btn {
+  appearance: none;
+  border: 1px solid #111827;
+  background: #111827;
+  color: #fff;
+  font: inherit;
+  font-size: 15px;
+  font-weight: 650;
+  min-height: 46px;
+  border-radius: 8px;
+  cursor: pointer;
+  margin-top: 4px;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.login-conta-btn:hover:not(:disabled) {
+  background: #1f2937;
+}
+
+.login-conta-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* ─── Bloco de conta / operador dentro do MenuLateral escuro ─── */
+
+.login-conta-user {
+  display: grid;
+  gap: 6px;
+  padding: 6px 4px 4px;
+  min-width: 0;
+}
+
+.login-conta-user strong {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: #f8fafc;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.login-conta-user span {
+  font-size: 11px;
+  color: #8b95a7;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.login-conta-user-ops {
+  gap: 8px;
+}
+
+.login-ops-perfil {
+  appearance: none;
+  border: 1px solid transparent;
+  background: transparent;
+  padding: 6px;
+  margin: -4px -4px 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  text-align: left;
+  cursor: pointer;
+  border-radius: 10px;
+  color: inherit;
+  transition: background-color 140ms ease, border-color 140ms ease;
+}
+
+.login-ops-perfil:hover {
+  background: rgba(255, 255, 255, 0.07);
+  border-color: rgba(255, 255, 255, 0.08);
+}
+
+.login-ops-perfil:focus-visible {
+  outline: 2px solid #60a5fa;
+  outline-offset: 2px;
+}
+
+.login-ops-texto {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.login-ops-texto strong,
+.login-ops-texto span {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.login-conta-sair {
+  appearance: none;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.05);
+  color: #e2e8f0;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  padding: 7px 10px;
+  border-radius: 8px;
+  cursor: pointer;
+  width: 100%;
+  touch-action: manipulation;
+  transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease;
+}
+
+.login-conta-sair:hover {
+  background: rgba(239, 68, 68, 0.16);
+  border-color: rgba(248, 113, 113, 0.4);
+  color: #fecaca;
+}
+
+.login-conta-sair:focus-visible {
+  outline: 2px solid #60a5fa;
+  outline-offset: 2px;
+}
+
+@media (max-width: 420px) {
+  .login-conta-card {
+    padding: 20px 16px 18px;
+    gap: 12px;
+  }
+
+  .login-conta-card h1 {
+    font-size: 21px;
+  }
+}
+
+@media (max-height: 680px) {
+  .login-conta-card {
+    gap: 10px;
+    padding: 16px 16px 14px;
+  }
+
+  .login-pin-digito {
+    height: 42px;
+  }
+
+  .login-teclado button {
+    min-height: 44px;
+  }
+}
+
+@media (max-width: 720px) {
+  .login-conta-user {
+    display: none;
+  }
+}

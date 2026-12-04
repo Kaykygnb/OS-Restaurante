@@ -1,0 +1,136 @@
+.item-precos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  justify-content: flex-end;
+  max-width: 320px;
+}
+
+.item-preco {
+  font-variant-numeric: tabular-nums;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--cat-ink);
+  white-space: nowrap;
+}
+
+.item-preco-chip {
+  appearance: none;
+  border: 1px solid var(--cat-border);
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 9px;
+  border-radius: 7px;
+  background: var(--cat-surface-alt);
+  color: var(--cat-ink-secondary);
+  font: inherit;
+  font-size: 12px;
+  line-height: 1.2;
+  white-space: nowrap;
+  cursor: pointer;
+  font-variant-numeric: tabular-nums;
+  transition: background-color 130ms ease, border-color 130ms ease, color 130ms ease;
+}
+
+.item-preco-chip:hover {
+  border-color: var(--cat-border-strong);
+  background: var(--cat-surface);
+}
+
+.item-preco-chip:focus-visible {
+  outline: none;
+  border-color: var(--cat-accent);
+  box-shadow: var(--cat-focus-ring);
+}
+
+.item-preco-chip.unico {
+  background: var(--cat-surface-alt);
+  padding-inline: 9px;
+}
+
+.item-preco-chip.unico:hover {
+  background: var(--cat-surface);
+}
+
+.item-preco-chip strong {
+  color: var(--cat-ink);
+  font-size: 12.5px;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+
+.chip-codigo {
+  font-family: var(--cat-mono);
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--cat-ink-secondary);
+  background: var(--cat-surface);
+  border: 1px solid var(--cat-border);
+  border-radius: 4px;
+  padding: 1px 5px;
+  line-height: 1.2;
+}
+
+.item-preco-chip em {
+  font-style: normal;
+  font-size: 10.5px;
+  font-weight: 650;
+  letter-spacing: 0.02em;
+  color: var(--cat-pause-ink);
+}
+
+.item-preco-chip.pausado {
+  background: var(--cat-pause-bg);
+  border-color: var(--cat-pause-border);
+  color: var(--cat-pause-ink);
+}
+
+.item-preco-chip.pausado strong {
+  color: var(--cat-pause-ink);
+  text-decoration: line-through;
+}
+
+.item-preco-chip.com-promo {
+  background: var(--cat-promo-bg);
+  border-color: var(--cat-promo-border);
+}
+
+.item-preco-chip.com-promo:hover {
+  background: var(--cat-promo-bg-hover);
+  border-color: #6ee7b7;
+}
+
+.item-preco-chip .preco-riscado {
+  color: var(--cat-ink-muted);
+  font-size: 11.5px;
+  font-weight: 500;
+  text-decoration: line-through;
+  font-variant-numeric: tabular-nums;
+}
+
+.item-preco-chip .preco-promo {
+  color: var(--cat-promo-ink);
+}
+
+.item-preco-chip .badge-promo {
+  font-style: normal;
+  font-size: 10.5px;
+  font-weight: 650;
+  letter-spacing: 0.02em;
+  color: var(--cat-promo-ink);
+  background: #d1fae5;
+  border-radius: 4px;
+  padding: 1px 5px;
+}
+
+.item-linha.item-card .item-precos {
+  max-width: none;
+  width: 100%;
+  justify-content: flex-start;
+  align-content: flex-start;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 8px 14px 12px;
+  min-height: 44px;
+}

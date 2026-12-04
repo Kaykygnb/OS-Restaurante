@@ -1,0 +1,208 @@
+.imp-lista {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 10px;
+}
+
+.imp-card {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 12px;
+  align-items: start;
+  padding: 14px;
+  border: 1px solid #e5e7eb;
+  border-radius: 12px;
+  background: #fff;
+}
+
+.imp-card.pausado {
+  background: #fafafa;
+  opacity: 0.78;
+}
+
+.imp-topo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 4px;
+}
+
+.imp-topo strong {
+  font-size: 15px;
+  color: #111827;
+}
+
+.imp-meta {
+  margin: 0 0 2px;
+  font-size: 13px;
+  color: #4b5563;
+}
+
+.imp-meta.muted {
+  color: #9ca3af;
+}
+
+.imp-erro {
+  margin: 6px 0 0;
+  font-size: 12px;
+  color: #b91c1c;
+  max-width: 56ch;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.imp-chip {
+  display: inline-flex;
+  align-items: center;
+  height: 22px;
+  padding: 0 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 650;
+  background: #f3f4f6;
+  color: #4b5563;
+}
+
+.imp-chip.status-online {
+  background: #dcfce7;
+  color: #166534;
+}
+
+.imp-chip.status-erro {
+  background: #fee2e2;
+  color: #991b1b;
+}
+
+.imp-chip.status-desconhecido {
+  background: #e5e7eb;
+  color: #374151;
+}
+
+.imp-chip.status-inativa {
+  background: #f3f4f6;
+  color: #6b7280;
+}
+
+.imp-chip.pausa {
+  background: #fffbeb;
+  color: #92400e;
+}
+
+.imp-acoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  justify-content: flex-end;
+}
+
+.imp-sistema-bloco {
+  display: grid;
+  gap: 8px;
+}
+
+.imp-sistema-cab {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.imp-sistema-cab .fld-label {
+  font-size: 12px;
+  font-weight: 600;
+  color: #4b5563;
+}
+
+.imp-sistema-lista {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+  max-height: 220px;
+  overflow: auto;
+  border: 1px solid #e5e7eb;
+  border-radius: 10px;
+  background: #f9fafb;
+  padding: 6px;
+}
+
+.imp-sistema-item {
+  width: 100%;
+  appearance: none;
+  border: 1px solid transparent;
+  background: #fff;
+  border-radius: 8px;
+  padding: 10px 12px;
+  text-align: left;
+  cursor: pointer;
+  display: grid;
+  gap: 4px;
+  font: inherit;
+  color: #111827;
+}
+
+.imp-sistema-item:hover:not(:disabled) {
+  border-color: #d1d5db;
+  background: #fafafa;
+}
+
+.imp-sistema-item.ativa {
+  border-color: #111827;
+  box-shadow: 0 0 0 1px #111827;
+  background: #fff;
+}
+
+.imp-sistema-item:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.imp-sistema-item-topo {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.imp-sistema-item-topo strong {
+  font-size: 13px;
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-width: 0;
+}
+
+.imp-sistema-porta {
+  display: block;
+  font-size: 12px;
+  color: #6b7280;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+@media (max-width: 720px) {
+  .imp-card {
+    grid-template-columns: 1fr;
+  }
+
+  .imp-erro {
+    white-space: normal;
+    max-width: none;
+  }
+
+  .imp-acoes {
+    justify-content: flex-start;
+  }
+
+  .imp-acoes .btn {
+    flex: 1 1 auto;
+  }
+}
